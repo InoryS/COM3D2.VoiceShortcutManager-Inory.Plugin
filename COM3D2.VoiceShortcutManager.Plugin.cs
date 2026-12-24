@@ -122,7 +122,21 @@ namespace COM3D2.VoiceShortcutManager.Plugin
             public bool increasing;
         }
 
+        private struct ShapeKeyTarget
+        {
+            public TMorph morph;
+            public int index;
+            public bool isFace;
+        }
+
         private Dictionary<string, AnimationState> shapeKeyAnimations = new Dictionary<string, AnimationState>();
+        private readonly Dictionary<string, List<ShapeKeyTarget>> shapeKeyTargetCache =
+            new Dictionary<string, List<ShapeKeyTarget>>();
+        private readonly HashSet<TMorph> dirtyMorphs = new HashSet<TMorph>();
+        private readonly HashSet<TMorph> dirtyFaceMorphs = new HashSet<TMorph>();
+        private readonly List<string> animationKeyBuffer = new List<string>();
+        private float shapeKeyCacheNextRefreshTime = 0f;
+        private const float ShapeKeyCacheRefreshInterval = 0.5f;
 
         private Coroutine animationCoroutine;
         //# inory modified
@@ -344,6 +358,7 @@ namespace COM3D2.VoiceShortcutManager.Plugin
         {
             this.sceneLevel = level;
             this.sceneName = GameMain.Instance.GetNowSceneName();
+            InvalidateShapeKeyCache();
 
             //ラベルを閉じて初期化
             if (GearMenu.Buttons.keepExplanation)
@@ -4286,53 +4301,159 @@ namespace COM3D2.VoiceShortcutManager.Plugin
 
         #region ShapeKey
 
+        private void InvalidateShapeKeyCache()
+        {
+            shapeKeyTargetCache.Clear();
+            shapeKeyCacheNextRefreshTime = 0f;
+        }
+
+        private static bool IsShapeKeyTargetValid(ShapeKeyTarget target)
+        {
+            TMorph morph = target.morph;
+            if (morph == null || morph.bodyskin == null || morph.bodyskin.obj == null) return false;
+            TBody body = morph.bodyskin.body;
+            if (body == null || body.maid == null || !body.maid.Visible) return false;
+            return target.index >= 0 && target.index < morph.MorphCount;
+        }
+
+        private void CollectTargetsFromMorph(TMorph morph, bool isFace, List<string> activeKeys)
+        {
+            if (morph?.hash == null || morph.bodyskin == null || morph.bodyskin.obj == null) return;
+
+            for (int k = 0; k < activeKeys.Count; k++)
+            {
+                string key = activeKeys[k];
+                if (morph.Contains(key) && morph.hash[key] is int hashIdx && hashIdx >= 0 && hashIdx < morph.MorphCount)
+                {
+                    if (!shapeKeyTargetCache.TryGetValue(key, out List<ShapeKeyTarget> list))
+                    {
+                        list = new List<ShapeKeyTarget>(4);
+                        shapeKeyTargetCache[key] = list;
+                    }
+
+                    list.Add(new ShapeKeyTarget
+                    {
+                        morph = morph,
+                        index = hashIdx,
+                        isFace = isFace
+                    });
+                }
+            }
+        }
+
+        private void RefreshShapeKeyCache(List<string> activeKeys)
+        {
+            foreach (var list in shapeKeyTargetCache.Values)
+            {
+                list.Clear();
+            }
+
+            if (activeKeys.Count == 0)
+            {
+                shapeKeyCacheNextRefreshTime = Time.unscaledTime + ShapeKeyCacheRefreshInterval;
+                return;
+            }
+
+            List<Maid> maids = getUndressMaidList();
+            if (maids != null)
+            {
+                for (int m = 0; m < maids.Count; m++)
+                {
+                    Maid maid = maids[m];
+                    if (maid == null || !maid.Visible) continue;
+
+                    TBody body = maid.body0;
+                    if (body == null) continue;
+
+                    TMorph faceMorph = body.Face?.morph;
+                    for (int i = 0; i < body.goSlot.Count; i++)
+                    {
+#if COM3D2_5
+                        int childCount = body.goSlot.CountChildren(i);
+                        for (int j = 0; j < childCount; j++)
+                        {
+                            TMorph morph = body.goSlot[i, j]?.morph;
+                            if (morph == null) continue;
+                            CollectTargetsFromMorph(morph, morph == faceMorph, activeKeys);
+                        }
+#else
+                        TMorph morph = body.goSlot[i]?.morph;
+                        if (morph == null) continue;
+                        CollectTargetsFromMorph(morph, morph == faceMorph, activeKeys);
+#endif
+                    }
+                }
+            }
+
+            shapeKeyCacheNextRefreshTime = Time.unscaledTime + ShapeKeyCacheRefreshInterval;
+        }
+
+        private void FlushDirtyMorphs()
+        {
+            if (dirtyMorphs.Count == 0) return;
+
+            foreach (TMorph morph in dirtyMorphs)
+            {
+                if (morph == null || morph.bodyskin == null || morph.bodyskin.obj == null) continue;
+                if (dirtyFaceMorphs.Contains(morph))
+                {
+                    morph.FixBlendValues_Face();
+                }
+                else
+                {
+                    morph.FixBlendValues();
+                }
+            }
+
+            dirtyMorphs.Clear();
+            dirtyFaceMorphs.Clear();
+        }
+
+        private void ApplySingleShapeKeyToMorph(TMorph morph, bool isFace, string shapeKey, float value)
+        {
+            if (morph?.hash == null || morph.bodyskin == null || morph.bodyskin.obj == null) return;
+
+            if (morph.Contains(shapeKey) && morph.hash[shapeKey] is int hash && hash >= 0 && hash < morph.MorphCount)
+            {
+                morph.SetBlendValues(hash, value);
+                dirtyMorphs.Add(morph);
+                if (isFace) dirtyFaceMorphs.Add(morph);
+            }
+        }
+
         // I don't know how to hook method in UnityInject, so I go this way.
         public void setShapeKey(string shapeKey, float value)
         {
-            if (shapeKeyAnimations.TryGetValue(shapeKey, out var anim))
-            {
-                value = anim.current;
-            }
+            dirtyMorphs.Clear();
+            dirtyFaceMorphs.Clear();
 
             foreach (Maid maid in getUndressMaidList())
             {
                 if (maid == null || !maid.Visible) continue;
 
-                var body = maid.body0;
+                TBody body = maid.body0;
                 if (body == null) continue;
 
+                TMorph faceMorph = body.Face?.morph;
                 for (int i = 0; i < body.goSlot.Count; i++)
                 {
 #if COM3D2_5
-                    for (int j = 0; j < body.goSlot.CountChildren(i); j++)
+                    int childCount = body.goSlot.CountChildren(i);
+                    for (int j = 0; j < childCount; j++)
                     {
                         TMorph morph = body.goSlot[i, j]?.morph;
-                        if (morph?.hash == null) continue;
-
-                        if (morph.Contains(shapeKey))
-                        {
-                            if (morph.hash[shapeKey] is int hash)
-                            {
-                                morph.SetBlendValues(hash, value);
-                                morph.FixBlendValues();
-                            }
-                        }
+                        if (morph == null) continue;
+                        ApplySingleShapeKeyToMorph(morph, morph == faceMorph, shapeKey, value);
                     }
 #else
                     TMorph morph = body.goSlot[i]?.morph;
-                    if (morph?.hash == null) continue;
-
-                    if (morph.Contains(shapeKey))
-                    {
-                        if (morph.hash[shapeKey] is int hash)
-                        {
-                            morph.SetBlendValues(hash, value);
-                            morph.FixBlendValues();
-                        }
-                    }
+                    if (morph == null) continue;
+                    ApplySingleShapeKeyToMorph(morph, morph == faceMorph, shapeKey, value);
 #endif
                 }
             }
+
+            FlushDirtyMorphs();
         }
 
         // Add new animation methods
@@ -4354,12 +4475,13 @@ namespace COM3D2.VoiceShortcutManager.Plugin
                 };
             }
 
-            if (animationCoroutine != null)
-            {
-                StopCoroutine(animationCoroutine);
-            }
+            // 触发下一帧立即刷新目标缓存
+            shapeKeyCacheNextRefreshTime = 0f;
 
-            animationCoroutine = StartCoroutine(UpdateShapeKeyAnimations());
+            if (animationCoroutine == null)
+            {
+                animationCoroutine = StartCoroutine(UpdateShapeKeyAnimations());
+            }
         }
 
         public void StopShapeKeyAnimation(string shapeKey)
@@ -4367,11 +4489,14 @@ namespace COM3D2.VoiceShortcutManager.Plugin
             if (shapeKeyAnimations.ContainsKey(shapeKey))
             {
                 shapeKeyAnimations.Remove(shapeKey);
+                shapeKeyTargetCache.Remove(shapeKey);
 
                 if (shapeKeyAnimations.Count == 0 && animationCoroutine != null)
                 {
                     StopCoroutine(animationCoroutine);
                     animationCoroutine = null;
+                    dirtyMorphs.Clear();
+                    dirtyFaceMorphs.Clear();
                 }
             }
         }
@@ -4382,16 +4507,35 @@ namespace COM3D2.VoiceShortcutManager.Plugin
             {
                 if (GameMain.Instance == null || GameMain.Instance.CharacterMgr == null)
                 {
+                    animationCoroutine = null;
                     yield break;
                 }
 
-                bool anyActive = false;
-
-                foreach (var kvp in shapeKeyAnimations.ToList())
+                if (shapeKeyAnimations.Count == 0)
                 {
-                    string key = kvp.Key;
-                    AnimationState state = kvp.Value;
-                    anyActive = true;
+                    animationCoroutine = null;
+                    yield break;
+                }
+
+                animationKeyBuffer.Clear();
+                foreach (string k in shapeKeyAnimations.Keys)
+                {
+                    animationKeyBuffer.Add(k);
+                }
+
+                if (Time.unscaledTime >= shapeKeyCacheNextRefreshTime)
+                {
+                    RefreshShapeKeyCache(animationKeyBuffer);
+                }
+
+                dirtyMorphs.Clear();
+                dirtyFaceMorphs.Clear();
+                bool hasStaleTarget = false;
+
+                for (int i = 0; i < animationKeyBuffer.Count; i++)
+                {
+                    string key = animationKeyBuffer[i];
+                    if (!shapeKeyAnimations.TryGetValue(key, out AnimationState state)) continue;
 
                     try
                     {
@@ -4421,22 +4565,65 @@ namespace COM3D2.VoiceShortcutManager.Plugin
                             }
                         }
 
-                        // Apply the current value to the morphological key
-                        setShapeKey(key, state.current);
+                        if (shapeKeyTargetCache.TryGetValue(key, out List<ShapeKeyTarget> targets))
+                        {
+                            for (int t = 0; t < targets.Count; t++)
+                            {
+                                ShapeKeyTarget target = targets[t];
+                                if (!IsShapeKeyTargetValid(target))
+                                {
+                                    hasStaleTarget = true;
+                                    continue;
+                                }
 
-                        // Update animation status
-                        shapeKeyAnimations[key] = state;
+                                target.morph.SetBlendValues(target.index, state.current);
+                                dirtyMorphs.Add(target.morph);
+                                if (target.isFace) dirtyFaceMorphs.Add(target.morph);
+                            }
+                        }
                     }
                     catch (Exception ex)
                     {
                         Debug.LogError($"Error updating shape key animation for {key}: {ex.Message}");
                         // Remove the animation when an error occurs to prevent continued crashes
                         shapeKeyAnimations.Remove(key);
+                        shapeKeyTargetCache.Remove(key);
                     }
                 }
 
-                // If there is no active animation, exit the coroutine
-                if (!anyActive)
+                // 如果有缓存目标失效（如换装或角色隐藏），立即刷新一次并补齐有效目标
+                if (hasStaleTarget && shapeKeyAnimations.Count > 0)
+                {
+                    animationKeyBuffer.Clear();
+                    foreach (string k in shapeKeyAnimations.Keys)
+                    {
+                        animationKeyBuffer.Add(k);
+                    }
+
+                    RefreshShapeKeyCache(animationKeyBuffer);
+
+                    for (int i = 0; i < animationKeyBuffer.Count; i++)
+                    {
+                        string key = animationKeyBuffer[i];
+                        if (!shapeKeyAnimations.TryGetValue(key, out AnimationState state)) continue;
+                        if (!shapeKeyTargetCache.TryGetValue(key, out List<ShapeKeyTarget> targets)) continue;
+
+                        for (int t = 0; t < targets.Count; t++)
+                        {
+                            ShapeKeyTarget target = targets[t];
+                            if (!IsShapeKeyTargetValid(target)) continue;
+
+                            target.morph.SetBlendValues(target.index, state.current);
+                            dirtyMorphs.Add(target.morph);
+                            if (target.isFace) dirtyFaceMorphs.Add(target.morph);
+                        }
+                    }
+                }
+
+                // 同一 TMorph 每帧只提交一次 FixBlendValues / FixBlendValues_Face
+                FlushDirtyMorphs();
+
+                if (shapeKeyAnimations.Count == 0)
                 {
                     animationCoroutine = null;
                     yield break;
