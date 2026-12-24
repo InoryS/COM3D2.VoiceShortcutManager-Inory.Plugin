@@ -3,7 +3,19 @@ A VoiceShortcutManager fork for personal purposes
 
 This repository is for personal purposes, I added some custom modifications.
 
-Only for COM3D2, sorry
+Supports both **COM3D2** (`COM3D2.VoiceShortcutManager.Plugin.dll`, Unity 5.6 / net35) and **COM3D2.5** (`COM3D25.VoiceShortcutManager.Plugin.dll`, Unity 2022.3 / net48).
+
+> This is a **UnityInjector** plugin (place the DLL into `Sybaris\UnityInjector\`, requires Sybaris / `BepInEx.SybarisLoader.Patcher`).
+
+### Build
+
+```bash
+# COM3D2 (2.x, Unity 5.6.4, net35)
+dotnet build COM3D2.VoiceShortcutManager.Plugin.sln -c Release
+
+# COM3D2.5 (3.x, Unity 2022.3, net48)
+dotnet build COM3D2.VoiceShortcutManager.Plugin.sln -c Release_2_5
+```
 
 <br>
 

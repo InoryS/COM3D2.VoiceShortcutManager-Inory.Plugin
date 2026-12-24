@@ -18,23 +18,30 @@ com3d2.vibeyourmaid.plugin.dll (ver2.1.0.0以降) が必要
 */
 
 #if UNITY_2022_3
+[assembly: AssemblyTitle("VoiceShortcutManager COM3D2.5 Unity2022.3")]
 #elif COM3D2_5
 [assembly: AssemblyTitle("VoiceShortcutManager COM3D2.5")]
 #else
 [assembly: AssemblyTitle("VoiceShortcutManager COM3D2")]
 #endif
 
-#if !UNITY_2022_3
 [assembly: AssemblyVersion("2.2.0.0")]
-#endif
 
 namespace COM3D2.VoiceShortcutManager.Plugin
 {
+#if COM3D2_5
+    [
+        PluginName("COM3D25.VoiceShortcutManager"),
+        PluginVersion("2.2"),
+        DefaultExecutionOrder(-1)
+    ]
+#else
     [
         PluginName("COM3D2.VoiceShortcutManager"),
         PluginVersion("2.2"),
         DefaultExecutionOrder(-1)
     ]
+#endif
     public class VoiceShortcutManager : PluginBase
     {
         const string VERSION = "2.2";
@@ -304,6 +311,14 @@ namespace COM3D2.VoiceShortcutManager.Plugin
                 vymType = Type.GetType("CM3D2.VibeYourMaid.Plugin.API, com3d2.vibeyourmaid.plugin");
                 if (vymType == null)
                 {
+                    foreach (Assembly asm in AppDomain.CurrentDomain.GetAssemblies())
+                    {
+                        vymType = asm.GetType("CM3D2.VibeYourMaid.Plugin.API");
+                        if (vymType != null) break;
+                    }
+                }
+                if (vymType == null)
+                {
                     if (cfg.vymEnabled) Debug.LogError("[" + GetType().Name + "] VibeYourMaid API not found");
                 }
                 else if (vymType.GetMethod("vymGetVersion") == null)
@@ -492,6 +507,8 @@ namespace COM3D2.VoiceShortcutManager.Plugin
         //GUI初期化
         private void initGUI()
         {
+            if (gui.gsWin != null) return;
+
             //テクスチャ
             gui.bgTexture = new Texture2D(1, 1);
             gui.bgTexture.SetPixel(0, 0, cfg.color);
@@ -1059,15 +1076,34 @@ namespace COM3D2.VoiceShortcutManager.Plugin
         private void disableMic()
         {
             //ラベルとアイコン変更
-            GearMenu.Buttons.SetText(micButton, cfg.micLabelOFF);
-            if (this.icons.ContainsKey("MicOFF")) GearMenu.Buttons.SetTexture(micButton, this.icons["MicOFF"]);
+            if (micButton)
+            {
+                GearMenu.Buttons.SetText(micButton, cfg.micLabelOFF);
+                if (this.icons.ContainsKey("MicOFF")) GearMenu.Buttons.SetTexture(micButton, this.icons["MicOFF"]);
+            }
 
             if (keywords.Count() > 0)
             {
                 //キーワードをクリア
                 keywords.Clear();
+            }
+
+            if (keywordRecognizer != null)
+            {
                 //無効化
+                if (keywordRecognizer.IsRunning) keywordRecognizer.Stop();
                 keywordRecognizer.Dispose();
+                keywordRecognizer = null;
+            }
+        }
+
+        void OnDestroy()
+        {
+            if (keywordRecognizer != null)
+            {
+                if (keywordRecognizer.IsRunning) keywordRecognizer.Stop();
+                keywordRecognizer.Dispose();
+                keywordRecognizer = null;
             }
         }
 
@@ -2008,39 +2044,50 @@ namespace COM3D2.VoiceShortcutManager.Plugin
         }
 
         //メソッドが無いとエラーになるのでメソッドの外で呼び出す前に有無をチェック
+        private object vymInvoke(string name, params object[] args)
+        {
+            MethodInfo method = vymType?.GetMethod(name);
+            if (method == null)
+            {
+                Debug.LogError(name + " not found");
+                return null;
+            }
+            return method.Invoke(null, args);
+        }
+
         private string vymGetVersion()
         {
-            return CM3D2.VibeYourMaid.Plugin.API.vymGetVersion();
+            return (string)vymInvoke("vymGetVersion");
         }
 
         private Maid vymGetFrontMaid()
         {
-            return CM3D2.VibeYourMaid.Plugin.API.vymGetFrontMaid();
+            return (Maid)vymInvoke("vymGetFrontMaid");
         }
 
         private List<Maid> vymGetMaidList(int linkType)
         {
-            return CM3D2.VibeYourMaid.Plugin.API.vymGetMaidList(linkType);
+            return (List<Maid>)vymInvoke("vymGetMaidList", linkType) ?? getMaidList();
         }
 
         private void vymFace(string face, string blend, float fadeFace)
         {
-            CM3D2.VibeYourMaid.Plugin.API.vymFace(face, blend, fadeFace, cfg.vymFaceLinkType);
+            vymInvoke("vymFace", face, blend, fadeFace, cfg.vymFaceLinkType);
         }
 
         private void vymFaceBlend(string[] tags)
         {
-            CM3D2.VibeYourMaid.Plugin.API.vymFaceBlend(tags, cfg.vymFaceLinkType);
+            vymInvoke("vymFaceBlend", tags, cfg.vymFaceLinkType);
         }
 
         private void vymMotion(string[] motions, float[] motionFades, bool loop)
         {
-            CM3D2.VibeYourMaid.Plugin.API.vymMotion(motions, motionFades, loop, cfg.vymMotionLinkType);
+            vymInvoke("vymMotion", motions, motionFades, loop, cfg.vymMotionLinkType);
         }
 
         private void vymVoiceSet(string voiceFile)
         {
-            CM3D2.VibeYourMaid.Plugin.API.vymVoiceSet(voiceFile);
+            vymInvoke("vymVoiceSet", voiceFile);
         }
 
         //VibeYourMaidの設定変更 bool,int,float,string型のみ
@@ -2049,8 +2096,8 @@ namespace COM3D2.VoiceShortcutManager.Plugin
             try
             {
                 //VYM設定取得
-                CM3D2.VibeYourMaid.Plugin.VibeYourMaid.VibeYourMaidCfgWriting cfgw =
-                    CM3D2.VibeYourMaid.Plugin.API.vymGetConfig();
+                object cfgw = vymInvoke("vymGetConfig");
+                if (cfgw == null) return;
                 //データ型に合わせて設定
                 FieldInfo cfgwFieldInfo = cfgw.GetType().GetField(info.name);
                 if (cfgwFieldInfo != null)
@@ -2081,7 +2128,7 @@ namespace COM3D2.VoiceShortcutManager.Plugin
                     }
 
                     Debug.Log("vymConfig : " + info.name + " value=" + info.value);
-                    if (info.init) CM3D2.VibeYourMaid.Plugin.API.vymInitConfig();
+                    if (info.init) vymInvoke("vymInitConfig");
                 }
             }
             catch (Exception e)
@@ -2089,184 +2136,6 @@ namespace COM3D2.VoiceShortcutManager.Plugin
                 UnityEngine.Debug.LogError(e);
             }
         }
-
-#if DEBUG
-        //Invokeで呼んでいるので未使用 API変更チェック用に残している
-        private void vymSelectFrontMaid()
-        {
-            CM3D2.VibeYourMaid.Plugin.API.vymSelectFrontMaid();
-        }
-
-        private void vymSelectMaidName(string name)
-        {
-            CM3D2.VibeYourMaid.Plugin.API.vymSelectMaidName(name);
-        }
-
-        private void vymPrevMaid(bool camChange)
-        {
-            CM3D2.VibeYourMaid.Plugin.API.vymPrevMaid(camChange);
-        }
-
-        private void vymNextMaid(bool camChange)
-        {
-            CM3D2.VibeYourMaid.Plugin.API.vymNextMaid(camChange);
-        }
-
-        private void vymLeftMaid(bool camChange)
-        {
-            CM3D2.VibeYourMaid.Plugin.API.vymLeftMaid(camChange);
-        }
-
-        private void vymRightMaid(bool camChange)
-        {
-            CM3D2.VibeYourMaid.Plugin.API.vymRightMaid(camChange);
-        }
-
-        private void vymMaidLink(string type)
-        {
-            CM3D2.VibeYourMaid.Plugin.API.vymMaidLink(type);
-        }
-
-        private void vymManVisible(int manVisible)
-        {
-            CM3D2.VibeYourMaid.Plugin.API.vymManVisible(manVisible);
-        }
-
-        private void vymCamMove(Vector3 move, bool useMoveValue)
-        {
-            CM3D2.VibeYourMaid.Plugin.API.vymCamMove(move, useMoveValue);
-        }
-
-        private void vymCamDistance(float distance, int moveType)
-        {
-            CM3D2.VibeYourMaid.Plugin.API.vymCamDistance(distance, moveType);
-        }
-
-        private void vymCamAround(int aroundType, float angleOffset)
-        {
-            CM3D2.VibeYourMaid.Plugin.API.vymCamAround(aroundType, angleOffset);
-        }
-
-        private void vymCamTarget(float distance, int target, bool backword)
-        {
-            CM3D2.VibeYourMaid.Plugin.API.vymCamTarget(distance, target, backword);
-        }
-
-        private void vymCamManHead(int manID, int target)
-        {
-            CM3D2.VibeYourMaid.Plugin.API.vymCamManHead(manID, target);
-        }
-
-        private void vymLookPoint(int fpsMod, int follow, int lookPoint)
-        {
-            CM3D2.VibeYourMaid.Plugin.API.vymLookPoint(fpsMod, follow, lookPoint);
-        }
-
-        private void vymBoneHitHeight(float height, bool offset)
-        {
-            CM3D2.VibeYourMaid.Plugin.API.vymBoneHitHeight(height, offset);
-        }
-
-        private void vymCollider(string[] slots, bool enabled)
-        {
-            CM3D2.VibeYourMaid.Plugin.API.vymCollider(slots, enabled);
-        }
-
-        private void vymExcite(int excite, bool offset)
-        {
-            CM3D2.VibeYourMaid.Plugin.API.vymExcite(excite, offset);
-        }
-
-        private void vymSyasei(int man, bool lockMode)
-        {
-            CM3D2.VibeYourMaid.Plugin.API.vymSyasei(man, lockMode);
-        }
-
-        private void vymFukitori(int mode)
-        {
-            CM3D2.VibeYourMaid.Plugin.API.vymFukitori(mode);
-        }
-
-        private void vymStartNyo(int linkType)
-        {
-            CM3D2.VibeYourMaid.Plugin.API.vymStartNyo(linkType);
-        }
-
-        private void vymStartSio(int linkType)
-        {
-            CM3D2.VibeYourMaid.Plugin.API.vymStartSio(linkType);
-        }
-
-        private void vymVibe(int level)
-        {
-            CM3D2.VibeYourMaid.Plugin.API.vymVibe(level, cfg.vymVibeLinkType);
-        }
-
-        private void vymVibeAuto(int auto, bool offset)
-        {
-            CM3D2.VibeYourMaid.Plugin.API.vymVibeAuto(auto, offset, cfg.vymVibeLinkType);
-        }
-
-        private void vymKupa(float kupa, bool offset)
-        {
-            CM3D2.VibeYourMaid.Plugin.API.vymKupa(kupa, offset);
-        }
-
-        private void vymAnal(float kupa, bool offset)
-        {
-            CM3D2.VibeYourMaid.Plugin.API.vymAnal(kupa, offset);
-        }
-
-        private void vymBokki(float bokki, bool offset)
-        {
-            CM3D2.VibeYourMaid.Plugin.API.vymBokki(bokki, offset);
-        }
-
-        private void vymUnzip(string motion)
-        {
-            CM3D2.VibeYourMaid.Plugin.API.vymUnzip(motion);
-        }
-
-        private void vymUnzipDerive(string[] derives)
-        {
-            CM3D2.VibeYourMaid.Plugin.API.vymUnzipDerive(derives);
-        }
-
-        private void vymUnzipRandom(string emsFile)
-        {
-            CM3D2.VibeYourMaid.Plugin.API.vymUnzipRandom(emsFile);
-        }
-
-        private void vymUnzipChange(int changeTYpe)
-        {
-            CM3D2.VibeYourMaid.Plugin.API.vymUnzipChange(changeTYpe);
-        }
-
-        private void vymRemoveMotion(bool syasei)
-        {
-            CM3D2.VibeYourMaid.Plugin.API.vymRemoveMotion(syasei);
-        }
-
-        private void vymInsertMotion()
-        {
-            CM3D2.VibeYourMaid.Plugin.API.vymInsertMotion();
-        }
-
-        private void vymSumataMotion()
-        {
-            CM3D2.VibeYourMaid.Plugin.API.vymSumataMotion();
-        }
-
-        private void vymAnalMode(bool analMode)
-        {
-            CM3D2.VibeYourMaid.Plugin.API.vymAnalMode(analMode);
-        }
-
-        private void vymKissVoiceSet(string voiceFile)
-        {
-            CM3D2.VibeYourMaid.Plugin.API.vymKissVoiceSet(voiceFile);
-        }
-#endif
 
         #endregion
 
@@ -3102,56 +2971,105 @@ namespace COM3D2.VoiceShortcutManager.Plugin
             return null;
         }
 
+        // 実行時のEnum値ずれ対策 (COM3D2.5 3.49+ での SlotID.outerwear / MPN 追加等に対応)
+        private static readonly Dictionary<string, TBody.SlotID> slotIdCache = new Dictionary<string, TBody.SlotID>();
+        private static readonly HashSet<string> missingSlotIds = new HashSet<string>();
+
+        private static bool TryGetSlotId(string slotName, out TBody.SlotID slotId)
+        {
+            if (slotIdCache.TryGetValue(slotName, out slotId)) return true;
+            if (missingSlotIds.Contains(slotName))
+            {
+                slotId = default(TBody.SlotID);
+                return false;
+            }
+            try
+            {
+                slotId = (TBody.SlotID)Enum.Parse(typeof(TBody.SlotID), slotName);
+                slotIdCache[slotName] = slotId;
+                return true;
+            }
+            catch
+            {
+                missingSlotIds.Add(slotName);
+                slotId = default(TBody.SlotID);
+                return false;
+            }
+        }
+
+        private static void SetSlotMask(Maid maid, string slotName, bool mask)
+        {
+            if (TryGetSlotId(slotName, out TBody.SlotID slotId))
+            {
+                maid.body0.SetMask(slotId, mask);
+            }
+        }
+
+        private static bool GetSlotVisibleByName(Maid maid, string slotName)
+        {
+            return TryGetSlotId(slotName, out TBody.SlotID slotId) && maid.body0.GetSlotVisible(slotId);
+        }
+
         private void setMaskWear(Maid maid, bool mask)
         {
-            maid.body0.SetMask(TBody.SlotID.wear, mask);
-            maid.body0.SetMask(TBody.SlotID.onepiece, mask);
-            maid.body0.SetMask(TBody.SlotID.skirt, mask);
-            maid.body0.SetMask(TBody.SlotID.shoes, mask);
-            maid.body0.SetMask(TBody.SlotID.accSenaka, mask);
+            SetSlotMask(maid, "wear", mask);
+            SetSlotMask(maid, "onepiece", mask);
+            SetSlotMask(maid, "skirt", mask);
+            SetSlotMask(maid, "shoes", mask);
+            SetSlotMask(maid, "accSenaka", mask);
 #if COM3D2_5
-			maid.body0.SetMask(TBody.SlotID.jacket, mask);
-			maid.body0.SetMask(TBody.SlotID.vest, mask);
-			maid.body0.SetMask(TBody.SlotID.shirt, mask);
+            SetSlotMask(maid, "outerwear", mask);
+            SetSlotMask(maid, "jacket", mask);
+            SetSlotMask(maid, "vest", mask);
+            SetSlotMask(maid, "shirt", mask);
 #endif
         }
 
         private void setMaskUnderware(Maid maid, bool mask)
         {
-            maid.body0.SetMask(TBody.SlotID.mizugi, mask);
-            maid.body0.SetMask(TBody.SlotID.bra, mask);
-            maid.body0.SetMask(TBody.SlotID.panz, mask);
+            SetSlotMask(maid, "mizugi", mask);
+            SetSlotMask(maid, "bra", mask);
+            SetSlotMask(maid, "panz", mask);
 #if COM3D2_5
-			maid.body0.SetMask(TBody.SlotID.mizugi_top, mask);
-			maid.body0.SetMask(TBody.SlotID.mizugi_buttom, mask);
-			maid.body0.SetMask(TBody.SlotID.slip, mask);
+            SetSlotMask(maid, "mizugi_top", mask);
+            SetSlotMask(maid, "mizugi_buttom", mask);
+            SetSlotMask(maid, "slip", mask);
 #endif
         }
 
         private void setMaskOther(Maid maid, bool mask)
         {
-            maid.body0.SetMask(TBody.SlotID.stkg, mask); //靴下
-            maid.body0.SetMask(TBody.SlotID.glove, mask);
-            maid.body0.SetMask(TBody.SlotID.accUde, mask);
-            maid.body0.SetMask(TBody.SlotID.accKubi, mask);
+            SetSlotMask(maid, "stkg", mask); //靴下
+            SetSlotMask(maid, "glove", mask);
+            SetSlotMask(maid, "accUde", mask);
+            SetSlotMask(maid, "accKubi", mask);
+#if COM3D2_5
+            SetSlotMask(maid, "accUde_2", mask);
+#endif
         }
 
         private void setMaskAcc(Maid maid, bool mask)
         {
-            maid.body0.SetMask(TBody.SlotID.headset, mask);
-            maid.body0.SetMask(TBody.SlotID.accHat, mask);
-            maid.body0.SetMask(TBody.SlotID.accHead, mask);
-            maid.body0.SetMask(TBody.SlotID.accKubiwa, mask);
-            maid.body0.SetMask(TBody.SlotID.accMiMiR, mask);
-            maid.body0.SetMask(TBody.SlotID.accMiMiL, mask);
-            maid.body0.SetMask(TBody.SlotID.megane, mask);
-            maid.body0.SetMask(TBody.SlotID.accXXX, mask);
-            maid.body0.SetMask(TBody.SlotID.accAshi, mask);
-            maid.body0.SetMask(TBody.SlotID.accShippo, mask);
-            maid.body0.SetMask(TBody.SlotID.accHana, mask);
-            maid.body0.SetMask(TBody.SlotID.accNipR, mask);
-            maid.body0.SetMask(TBody.SlotID.accNipL, mask);
-            maid.body0.SetMask(TBody.SlotID.accHeso, mask);
+            SetSlotMask(maid, "headset", mask);
+            SetSlotMask(maid, "accHat", mask);
+            SetSlotMask(maid, "accHead", mask);
+            SetSlotMask(maid, "accKubiwa", mask);
+            SetSlotMask(maid, "accMiMiR", mask);
+            SetSlotMask(maid, "accMiMiL", mask);
+            SetSlotMask(maid, "megane", mask);
+            SetSlotMask(maid, "accXXX", mask);
+            SetSlotMask(maid, "accAshi", mask);
+            SetSlotMask(maid, "accShippo", mask);
+            SetSlotMask(maid, "accHana", mask);
+            SetSlotMask(maid, "accNipR", mask);
+            SetSlotMask(maid, "accNipL", mask);
+            SetSlotMask(maid, "accHeso", mask);
+#if COM3D2_5
+            SetSlotMask(maid, "accHat_2", mask);
+            SetSlotMask(maid, "accHead_2", mask);
+            SetSlotMask(maid, "accAshi_2", mask);
+            SetSlotMask(maid, "accKoshi", mask);
+#endif
         }
 
         //全部着る
@@ -3213,12 +3131,21 @@ namespace COM3D2.VoiceShortcutManager.Plugin
                 {
                     if (maid.Visible)
                     {
-                        maid.body0.SetMask(TBody.SlotID.wear, false);
-                        maid.body0.SetMask(TBody.SlotID.onepiece, false);
-                        maid.body0.SetMask(TBody.SlotID.skirt, false);
-                        maid.body0.SetMask(TBody.SlotID.mizugi, false);
-                        maid.body0.SetMask(TBody.SlotID.bra, false);
-                        maid.body0.SetMask(TBody.SlotID.panz, false);
+                        SetSlotMask(maid, "wear", false);
+                        SetSlotMask(maid, "onepiece", false);
+                        SetSlotMask(maid, "skirt", false);
+                        SetSlotMask(maid, "mizugi", false);
+                        SetSlotMask(maid, "bra", false);
+                        SetSlotMask(maid, "panz", false);
+#if COM3D2_5
+                        SetSlotMask(maid, "outerwear", false);
+                        SetSlotMask(maid, "jacket", false);
+                        SetSlotMask(maid, "vest", false);
+                        SetSlotMask(maid, "shirt", false);
+                        SetSlotMask(maid, "mizugi_top", false);
+                        SetSlotMask(maid, "mizugi_buttom", false);
+                        SetSlotMask(maid, "slip", false);
+#endif
                     }
                 }
             }
@@ -3232,7 +3159,7 @@ namespace COM3D2.VoiceShortcutManager.Plugin
             {
                 if (maid.Visible)
                 {
-                    maid.body0.SetMask(TBody.SlotID.accXXX, true);
+                    SetSlotMask(maid, "accXXX", true);
                 }
             }
         }
@@ -3243,7 +3170,7 @@ namespace COM3D2.VoiceShortcutManager.Plugin
             {
                 if (maid.Visible)
                 {
-                    maid.body0.SetMask(TBody.SlotID.accXXX, false);
+                    SetSlotMask(maid, "accXXX", false);
                 }
             }
         }
@@ -3254,7 +3181,7 @@ namespace COM3D2.VoiceShortcutManager.Plugin
             {
                 if (maid.Visible)
                 {
-                    maid.body0.SetMask(TBody.SlotID.accShippo, true);
+                    SetSlotMask(maid, "accShippo", true);
                 }
             }
         }
@@ -3265,7 +3192,7 @@ namespace COM3D2.VoiceShortcutManager.Plugin
             {
                 if (maid.Visible)
                 {
-                    maid.body0.SetMask(TBody.SlotID.accShippo, false);
+                    SetSlotMask(maid, "accShippo", false);
                 }
             }
         }
@@ -3276,7 +3203,7 @@ namespace COM3D2.VoiceShortcutManager.Plugin
             {
                 if (maid.Visible)
                 {
-                    maid.body0.SetMask(TBody.SlotID.accAnl, true);
+                    SetSlotMask(maid, "accAnl", true);
                 }
             }
         }
@@ -3287,7 +3214,7 @@ namespace COM3D2.VoiceShortcutManager.Plugin
             {
                 if (maid.Visible)
                 {
-                    maid.body0.SetMask(TBody.SlotID.accAnl, false);
+                    SetSlotMask(maid, "accAnl", false);
                 }
             }
         }
@@ -3298,7 +3225,7 @@ namespace COM3D2.VoiceShortcutManager.Plugin
             {
                 if (maid.Visible)
                 {
-                    maid.body0.SetMask(TBody.SlotID.accVag, true);
+                    SetSlotMask(maid, "accVag", true);
                 }
             }
         }
@@ -3309,7 +3236,7 @@ namespace COM3D2.VoiceShortcutManager.Plugin
             {
                 if (maid.Visible)
                 {
-                    maid.body0.SetMask(TBody.SlotID.accVag, false);
+                    SetSlotMask(maid, "accVag", false);
                 }
             }
         }
@@ -3320,7 +3247,7 @@ namespace COM3D2.VoiceShortcutManager.Plugin
             {
                 if (maid.Visible)
                 {
-                    maid.body0.SetMask(TBody.SlotID.accSenaka, true);
+                    SetSlotMask(maid, "accSenaka", true);
                 }
             }
         }
@@ -3331,7 +3258,7 @@ namespace COM3D2.VoiceShortcutManager.Plugin
             {
                 if (maid.Visible)
                 {
-                    maid.body0.SetMask(TBody.SlotID.accSenaka, false);
+                    SetSlotMask(maid, "accSenaka", false);
                 }
             }
         }
@@ -3342,7 +3269,7 @@ namespace COM3D2.VoiceShortcutManager.Plugin
             {
                 if (maid.Visible)
                 {
-                    maid.body0.SetMask(TBody.SlotID.accHeso, true);
+                    SetSlotMask(maid, "accHeso", true);
                 }
             }
         }
@@ -3353,7 +3280,7 @@ namespace COM3D2.VoiceShortcutManager.Plugin
             {
                 if (maid.Visible)
                 {
-                    maid.body0.SetMask(TBody.SlotID.accHeso, false);
+                    SetSlotMask(maid, "accHeso", false);
                 }
             }
         }
@@ -3364,7 +3291,7 @@ namespace COM3D2.VoiceShortcutManager.Plugin
             {
                 if (maid.Visible)
                 {
-                    maid.body0.SetMask(TBody.SlotID.accHana, true);
+                    SetSlotMask(maid, "accHana", true);
                 }
             }
         }
@@ -3375,7 +3302,7 @@ namespace COM3D2.VoiceShortcutManager.Plugin
             {
                 if (maid.Visible)
                 {
-                    maid.body0.SetMask(TBody.SlotID.accHana, false);
+                    SetSlotMask(maid, "accHana", false);
                 }
             }
         }
@@ -3386,7 +3313,10 @@ namespace COM3D2.VoiceShortcutManager.Plugin
             {
                 if (maid.Visible)
                 {
-                    maid.body0.SetMask(TBody.SlotID.accAshi, true);
+                    SetSlotMask(maid, "accAshi", true);
+#if COM3D2_5
+                    SetSlotMask(maid, "accAshi_2", true);
+#endif
                 }
             }
         }
@@ -3397,7 +3327,10 @@ namespace COM3D2.VoiceShortcutManager.Plugin
             {
                 if (maid.Visible)
                 {
-                    maid.body0.SetMask(TBody.SlotID.accAshi, false);
+                    SetSlotMask(maid, "accAshi", false);
+#if COM3D2_5
+                    SetSlotMask(maid, "accAshi_2", false);
+#endif
                 }
             }
         }
@@ -3417,9 +3350,15 @@ namespace COM3D2.VoiceShortcutManager.Plugin
                 {
                     if (maid.Visible)
                     {
-                        maid.body0.SetMask(TBody.SlotID.wear, true);
-                        maid.body0.SetMask(TBody.SlotID.onepiece, true);
-                        maid.body0.SetMask(TBody.SlotID.accSenaka, true);
+                        SetSlotMask(maid, "wear", true);
+                        SetSlotMask(maid, "onepiece", true);
+                        SetSlotMask(maid, "accSenaka", true);
+#if COM3D2_5
+                        SetSlotMask(maid, "outerwear", true);
+                        SetSlotMask(maid, "jacket", true);
+                        SetSlotMask(maid, "vest", true);
+                        SetSlotMask(maid, "shirt", true);
+#endif
                     }
                 }
             }
@@ -3439,9 +3378,15 @@ namespace COM3D2.VoiceShortcutManager.Plugin
                 {
                     if (maid.Visible)
                     {
-                        maid.body0.SetMask(TBody.SlotID.wear, false);
-                        maid.body0.SetMask(TBody.SlotID.onepiece, false);
-                        maid.body0.SetMask(TBody.SlotID.accSenaka, false);
+                        SetSlotMask(maid, "wear", false);
+                        SetSlotMask(maid, "onepiece", false);
+                        SetSlotMask(maid, "accSenaka", false);
+#if COM3D2_5
+                        SetSlotMask(maid, "outerwear", false);
+                        SetSlotMask(maid, "jacket", false);
+                        SetSlotMask(maid, "vest", false);
+                        SetSlotMask(maid, "shirt", false);
+#endif
                     }
                 }
             }
@@ -3461,7 +3406,7 @@ namespace COM3D2.VoiceShortcutManager.Plugin
                 {
                     if (maid.Visible)
                     {
-                        maid.body0.SetMask(TBody.SlotID.skirt, true);
+                        SetSlotMask(maid, "skirt", true);
                     }
                 }
             }
@@ -3481,7 +3426,7 @@ namespace COM3D2.VoiceShortcutManager.Plugin
                 {
                     if (maid.Visible)
                     {
-                        maid.body0.SetMask(TBody.SlotID.skirt, false);
+                        SetSlotMask(maid, "skirt", false);
                     }
                 }
             }
@@ -3501,7 +3446,11 @@ namespace COM3D2.VoiceShortcutManager.Plugin
                 {
                     if (maid.Visible)
                     {
-                        maid.body0.SetMask(TBody.SlotID.mizugi, true);
+                        SetSlotMask(maid, "mizugi", true);
+#if COM3D2_5
+                        SetSlotMask(maid, "mizugi_top", true);
+                        SetSlotMask(maid, "mizugi_buttom", true);
+#endif
                     }
                 }
             }
@@ -3521,7 +3470,11 @@ namespace COM3D2.VoiceShortcutManager.Plugin
                 {
                     if (maid.Visible)
                     {
-                        maid.body0.SetMask(TBody.SlotID.mizugi, false);
+                        SetSlotMask(maid, "mizugi", false);
+#if COM3D2_5
+                        SetSlotMask(maid, "mizugi_top", false);
+                        SetSlotMask(maid, "mizugi_buttom", false);
+#endif
                     }
                 }
             }
@@ -3583,7 +3536,7 @@ namespace COM3D2.VoiceShortcutManager.Plugin
                 {
                     if (maid.Visible)
                     {
-                        maid.body0.SetMask(TBody.SlotID.bra, true);
+                        SetSlotMask(maid, "bra", true);
                     }
                 }
             }
@@ -3603,7 +3556,7 @@ namespace COM3D2.VoiceShortcutManager.Plugin
                 {
                     if (maid.Visible)
                     {
-                        maid.body0.SetMask(TBody.SlotID.bra, false);
+                        SetSlotMask(maid, "bra", false);
                     }
                 }
             }
@@ -3623,7 +3576,7 @@ namespace COM3D2.VoiceShortcutManager.Plugin
                 {
                     if (maid.Visible)
                     {
-                        maid.body0.SetMask(TBody.SlotID.panz, true);
+                        SetSlotMask(maid, "panz", true);
                     }
                 }
             }
@@ -3643,7 +3596,7 @@ namespace COM3D2.VoiceShortcutManager.Plugin
                 {
                     if (maid.Visible)
                     {
-                        maid.body0.SetMask(TBody.SlotID.panz, false);
+                        SetSlotMask(maid, "panz", false);
                     }
                 }
             }
@@ -3663,7 +3616,7 @@ namespace COM3D2.VoiceShortcutManager.Plugin
                 {
                     if (maid.Visible)
                     {
-                        maid.body0.SetMask(TBody.SlotID.stkg, true);
+                        SetSlotMask(maid, "stkg", true);
                     }
                 }
             }
@@ -3683,7 +3636,7 @@ namespace COM3D2.VoiceShortcutManager.Plugin
                 {
                     if (maid.Visible)
                     {
-                        maid.body0.SetMask(TBody.SlotID.stkg, false);
+                        SetSlotMask(maid, "stkg", false);
                     }
                 }
             }
@@ -3703,7 +3656,7 @@ namespace COM3D2.VoiceShortcutManager.Plugin
                 {
                     if (maid.Visible)
                     {
-                        maid.body0.SetMask(TBody.SlotID.shoes, true);
+                        SetSlotMask(maid, "shoes", true);
                     }
                 }
             }
@@ -3723,7 +3676,7 @@ namespace COM3D2.VoiceShortcutManager.Plugin
                 {
                     if (maid.Visible)
                     {
-                        maid.body0.SetMask(TBody.SlotID.shoes, false);
+                        SetSlotMask(maid, "shoes", false);
                     }
                 }
             }
@@ -3781,9 +3734,13 @@ namespace COM3D2.VoiceShortcutManager.Plugin
 
         public void modoshiPants(Maid maid)
         {
-            MPN mpn;
-            if (maid.body0.GetSlotVisible(TBody.SlotID.panz)) mpn = MPN.panz;
-            else if (maid.body0.GetSlotVisible(TBody.SlotID.mizugi)) mpn = MPN.mizugi;
+            string mpn;
+            if (GetSlotVisibleByName(maid, "panz")) mpn = "panz";
+            else if (GetSlotVisibleByName(maid, "mizugi")) mpn = "mizugi";
+#if COM3D2_5
+            else if (GetSlotVisibleByName(maid, "mizugi_buttom")) mpn = "mizugi_buttom";
+            else if (GetSlotVisibleByName(maid, "slip")) mpn = "slip";
+#endif
             else return; //見えてなければ終了
 
             MaidProp prop = maid.GetProp(mpn);
@@ -3791,7 +3748,7 @@ namespace COM3D2.VoiceShortcutManager.Plugin
             if (prop.nTempFileNameRID != 0)
             {
                 //zurashiを除去した衣装に変更
-                maid.SetProp(mpn, maid.GetProp(mpn).strTempFileName.Replace("_zurashi", ""), 0, true, false);
+                maid.SetProp(mpn, prop.strTempFileName.Replace("_zurashi", ""), 0, true, false);
             }
             //本衣装
             else if (prop.nFileNameRID != 0)
@@ -3814,9 +3771,13 @@ namespace COM3D2.VoiceShortcutManager.Plugin
 
         public void zurashiPants(Maid maid)
         {
-            MPN mpn;
-            if (maid.body0.GetSlotVisible(TBody.SlotID.panz)) mpn = MPN.panz;
-            else if (maid.body0.GetSlotVisible(TBody.SlotID.mizugi)) mpn = MPN.mizugi;
+            string mpn;
+            if (GetSlotVisibleByName(maid, "panz")) mpn = "panz";
+            else if (GetSlotVisibleByName(maid, "mizugi")) mpn = "mizugi";
+#if COM3D2_5
+            else if (GetSlotVisibleByName(maid, "mizugi_buttom")) mpn = "mizugi_buttom";
+            else if (GetSlotVisibleByName(maid, "slip")) mpn = "slip";
+#endif
             else return; //見えてなければ終了
 
             SortedDictionary<string, string> sortedDictionary;
@@ -3870,9 +3831,9 @@ namespace COM3D2.VoiceShortcutManager.Plugin
 
         public void mekureReset(Maid maid)
         {
-            MPN mpn;
-            if (maid.body0.GetSlotVisible(TBody.SlotID.skirt)) mpn = MPN.skirt;
-            else if (maid.body0.GetSlotVisible(TBody.SlotID.onepiece)) mpn = MPN.onepiece;
+            string mpn;
+            if (GetSlotVisibleByName(maid, "skirt")) mpn = "skirt";
+            else if (GetSlotVisibleByName(maid, "onepiece")) mpn = "onepiece";
             else return; //見えてなければ終了
 
             MaidProp prop = maid.GetProp(mpn);
@@ -3881,11 +3842,11 @@ namespace COM3D2.VoiceShortcutManager.Plugin
             {
                 if (prop.strTempFileName.Contains("_mekure_back"))
                 {
-                    maid.SetProp(mpn, maid.GetProp(mpn).strTempFileName.Replace("_mekure_back", ""), 0, true, false);
+                    maid.SetProp(mpn, prop.strTempFileName.Replace("_mekure_back", ""), 0, true, false);
                 }
                 else if (prop.strTempFileName.Contains("_mekure"))
                 {
-                    maid.SetProp(mpn, maid.GetProp(mpn).strTempFileName.Replace("_mekure", ""), 0, true, false);
+                    maid.SetProp(mpn, prop.strTempFileName.Replace("_mekure", ""), 0, true, false);
                 }
                 else
                 {
@@ -3921,9 +3882,9 @@ namespace COM3D2.VoiceShortcutManager.Plugin
 
         public void mekureChange(Maid maid, bool front)
         {
-            MPN mpn;
-            if (maid.body0.GetSlotVisible(TBody.SlotID.skirt)) mpn = MPN.skirt;
-            else if (maid.body0.GetSlotVisible(TBody.SlotID.onepiece)) mpn = MPN.onepiece;
+            string mpn;
+            if (GetSlotVisibleByName(maid, "skirt")) mpn = "skirt";
+            else if (GetSlotVisibleByName(maid, "onepiece")) mpn = "onepiece";
             else return; //見えてなければ終了
 
             SortedDictionary<string, string> sortedDictionary;
@@ -4006,7 +3967,7 @@ namespace COM3D2.VoiceShortcutManager.Plugin
             {
                 if (maid.Visible)
                 {
-                    if (PororiOff(maid, "panz", MPN.panz)) maid.AllProcPropSeqStart();
+                    if (PororiOff(maid, "panz")) maid.AllProcPropSeqStart();
                 }
             }
         }
@@ -4014,13 +3975,15 @@ namespace COM3D2.VoiceShortcutManager.Plugin
         public void pororiTop(Maid maid)
         {
 #if COM3D2_5
-			//はだけ
-			if (maid.IsCrcBody && cfg.useMekureController) {
-				if (maid.mekureController.IsSupportedCostumeType(MaidExtension.MaidCostumeChangeController.CostumeType.Hadake)) {
-					maid.mekureController.SetEnabledCostumeType(MaidExtension.MaidCostumeChangeController.CostumeType.Hadake, true, null);
-				}
-				return;
-			}
+            //はだけ
+            if (maid.IsCrcBody && cfg.useMekureController)
+            {
+                if (maid.mekureController.IsSupportedCostumeType(MaidExtension.MaidCostumeChangeController.CostumeType.Hadake))
+                {
+                    maid.mekureController.SetEnabledCostumeType(MaidExtension.MaidCostumeChangeController.CostumeType.Hadake, true, null);
+                }
+                return;
+            }
 #endif
 
             //ぽろり上を実行 上着とブラは段階的に実行
@@ -4030,24 +3993,26 @@ namespace COM3D2.VoiceShortcutManager.Plugin
         public void pororiTopReset(Maid maid)
         {
 #if COM3D2_5
-			if (maid.IsCrcBody && cfg.useMekureController) {
-				if (maid.mekureController.IsSupportedCostumeType(MaidExtension.MaidCostumeChangeController.CostumeType.Hadake)) {
-					maid.mekureController.SetEnabledCostumeType(MaidExtension.MaidCostumeChangeController.CostumeType.Hadake, false, null);
-				}
-				return;
-			}
+            if (maid.IsCrcBody && cfg.useMekureController)
+            {
+                if (maid.mekureController.IsSupportedCostumeType(MaidExtension.MaidCostumeChangeController.CostumeType.Hadake))
+                {
+                    maid.mekureController.SetEnabledCostumeType(MaidExtension.MaidCostumeChangeController.CostumeType.Hadake, false, null);
+                }
+                return;
+            }
 #endif
             bool changed = false;
-            if (PororiOff(maid, "wear", MPN.wear)) changed = true;
-            if (PororiOff(maid, "onepiece", MPN.onepiece)) changed = true;
-            if (PororiOff(maid, "mizugi", MPN.mizugi)) changed = true;
-            if (PororiOff(maid, "bra", MPN.bra)) changed = true;
+            if (PororiOff(maid, "wear")) changed = true;
+            if (PororiOff(maid, "onepiece")) changed = true;
+            if (PororiOff(maid, "mizugi")) changed = true;
+            if (PororiOff(maid, "bra")) changed = true;
             if (changed) maid.AllProcPropSeqStart();
         }
 
         public void pororiBottom(Maid maid)
         {
-            PororiChange(maid, "panz", TBody.SlotID.panz, MPN.panz);
+            PororiChange(maid, "panz");
         }
 
         private bool isPorori(Maid maid, string name)
@@ -4061,34 +4026,34 @@ namespace COM3D2.VoiceShortcutManager.Plugin
         {
             if (!isPorori(maid, "wear"))
             {
-                if (PororiChange(maid, "wear", TBody.SlotID.wear, MPN.wear)) return true;
+                if (PororiChange(maid, "wear")) return true;
             }
 
             if (!isPorori(maid, "onepiece"))
             {
-                if (PororiChange(maid, "onepiece", TBody.SlotID.onepiece, MPN.onepiece)) return true;
+                if (PororiChange(maid, "onepiece")) return true;
             }
 
             if (!isPorori(maid, "mizugi"))
             {
-                if (PororiChange(maid, "mizugi", TBody.SlotID.mizugi, MPN.mizugi)) return true;
+                if (PororiChange(maid, "mizugi")) return true;
             }
 
             if (!isPorori(maid, "bra"))
             {
-                if (PororiChange(maid, "bra", TBody.SlotID.bra, MPN.bra)) return true;
+                if (PororiChange(maid, "bra")) return true;
             }
 
             return false;
         }
 
         //ぽろり処理 ぽろししたらtrue
-        private bool PororiChange(Maid maid, string name, TBody.SlotID slotID, MPN mpn)
+        private bool PororiChange(Maid maid, string name)
         {
             //非表示なら処理しない
-            if (!maid.body0.GetSlotVisible(slotID)) return false;
+            if (!GetSlotVisibleByName(maid, name)) return false;
 
-            MaidProp prop = maid.GetProp(mpn);
+            MaidProp prop = maid.GetProp(name);
             if (prop.nFileNameRID != 0 && !prop.strFileName.Contains("_porori"))
             {
                 //本衣装でぽろりし無し
@@ -4112,17 +4077,17 @@ namespace COM3D2.VoiceShortcutManager.Plugin
         }
 
         //ぽろりを戻す
-        private bool PororiOff(Maid maid, string name, MPN mpn)
+        private bool PororiOff(Maid maid, string name)
         {
             MaidProp prop = maid.GetProp(name);
             if (prop.strFileName.Contains("_porori"))
             {
-                maid.SetProp(mpn, maid.GetProp(mpn).strFileName.Replace("_porori", ""), 0, true, false);
+                maid.SetProp(name, prop.strFileName.Replace("_porori", ""), 0, true, false);
                 return true;
             }
             else if (prop.strTempFileName.Contains("_porori"))
             {
-                maid.SetProp(mpn, maid.GetProp(mpn).strTempFileName.Replace("_porori", ""), 0, true, false);
+                maid.SetProp(name, prop.strTempFileName.Replace("_porori", ""), 0, true, false);
                 return true;
             }
 
@@ -4204,7 +4169,18 @@ namespace COM3D2.VoiceShortcutManager.Plugin
                         {
                             bool mask = maskInfo.visible != "false";
                             maid.body0.SetMask((TBody.SlotID)num, mask);
-                            if (maskInfo.visible == "force") maid.body0.goSlot[num].boVisible = true;
+                            if (maskInfo.visible == "force")
+                            {
+#if COM3D2_5
+                                for (int j = 0; j < maid.body0.goSlot.CountChildren(num); j++)
+                                {
+                                    TBodySkin skin = maid.body0.goSlot[num, j];
+                                    if (skin != null) skin.boVisible = true;
+                                }
+#else
+                                maid.body0.goSlot[num].boVisible = true;
+#endif
+                            }
                         }
                     }
                 }
@@ -4268,7 +4244,7 @@ namespace COM3D2.VoiceShortcutManager.Plugin
 			for (int i = 0; i<GameMain.Instance.CharacterMgr.GetStockManCount(); i++) {
 				Maid man = GameMain.Instance.CharacterMgr.GetStockMan(i);
 				if (man.HasNewRealMan && man.pairMan.Visible) {
-					man.pairMan.body0.SetMask(TBody.SlotID.panz, true);
+					SetSlotMask(man.pairMan, "panz", true);
 				}
 			}
 		}
@@ -4277,7 +4253,7 @@ namespace COM3D2.VoiceShortcutManager.Plugin
 			for (int i = 0; i<GameMain.Instance.CharacterMgr.GetStockManCount(); i++) {
 				Maid man = GameMain.Instance.CharacterMgr.GetStockMan(i);
 				if (man.HasNewRealMan && man.pairMan.Visible) {
-					man.pairMan.body0.SetMask(TBody.SlotID.panz, false);
+					SetSlotMask(man.pairMan, "panz", false);
 				}
 			}
 		}
@@ -4286,7 +4262,7 @@ namespace COM3D2.VoiceShortcutManager.Plugin
 			for (int i = 0; i<GameMain.Instance.CharacterMgr.GetStockManCount(); i++) {
 				Maid man = GameMain.Instance.CharacterMgr.GetStockMan(i);
 				if (man.HasNewRealMan && man.pairMan.Visible) {
-					man.pairMan.body0.SetMask(TBody.SlotID.shoes, true);
+					SetSlotMask(man.pairMan, "shoes", true);
 				}
 			}
 		}
@@ -4295,7 +4271,7 @@ namespace COM3D2.VoiceShortcutManager.Plugin
 			for (int i = 0; i<GameMain.Instance.CharacterMgr.GetStockManCount(); i++) {
 				Maid man = GameMain.Instance.CharacterMgr.GetStockMan(i);
 				if (man.HasNewRealMan && man.pairMan.Visible) {
-					man.pairMan.body0.SetMask(TBody.SlotID.shoes, false);
+					SetSlotMask(man.pairMan, "shoes", false);
 				}
 			}
 		}
@@ -4320,16 +4296,17 @@ namespace COM3D2.VoiceShortcutManager.Plugin
 
             foreach (Maid maid in getUndressMaidList())
             {
-                if (!maid.Visible) continue;
+                if (maid == null || !maid.Visible) continue;
 
                 var body = maid.body0;
-                if (body is null) continue;
+                if (body == null) continue;
 
-                if (maid.Visible)
+                for (int i = 0; i < body.goSlot.Count; i++)
                 {
-                    for (int i = 0; i < body.goSlot.Count; i++)
+#if COM3D2_5
+                    for (int j = 0; j < body.goSlot.CountChildren(i); j++)
                     {
-                        TMorph morph = body.goSlot[i].morph;
+                        TMorph morph = body.goSlot[i, j]?.morph;
                         if (morph?.hash == null) continue;
 
                         if (morph.Contains(shapeKey))
@@ -4341,6 +4318,19 @@ namespace COM3D2.VoiceShortcutManager.Plugin
                             }
                         }
                     }
+#else
+                    TMorph morph = body.goSlot[i]?.morph;
+                    if (morph?.hash == null) continue;
+
+                    if (morph.Contains(shapeKey))
+                    {
+                        if (morph.hash[shapeKey] is int hash)
+                        {
+                            morph.SetBlendValues(hash, value);
+                            morph.FixBlendValues();
+                        }
+                    }
+#endif
                 }
             }
         }
@@ -4390,7 +4380,7 @@ namespace COM3D2.VoiceShortcutManager.Plugin
         {
             while (true)
             {
-                if (GameMain.Instance is null || GameMain.Instance.CharacterMgr is null)
+                if (GameMain.Instance == null || GameMain.Instance.CharacterMgr == null)
                 {
                     yield break;
                 }

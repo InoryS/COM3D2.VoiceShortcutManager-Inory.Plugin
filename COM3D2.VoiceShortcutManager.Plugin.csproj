@@ -1,9 +1,6 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
 
 <PropertyGroup>
-  <TargetFramework>net35</TargetFramework>
-  <AssemblyName>COM3D2.VoiceShortcutManager.Plugin</AssemblyName>
-  <TargetFrameworkVersion>v3.5</TargetFrameworkVersion>
   <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   <LangVersion>latest</LangVersion>
   <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
@@ -13,11 +10,13 @@
     https://nuget.samboy.dev/v3/index.json
   </RestoreAdditionalProjectSources>
   <RootNamespace>COM3D2.VoiceShortcutManager.Plugin</RootNamespace>
-  <Configurations>Debug;Release;Release 2.5 | Any CPU;Debug 2.5 | Any CPU;Release_2_5;Debug_2_5</Configurations>
+  <Configurations>Debug;Release;Debug_2_5;Release_2_5</Configurations>
   <Platforms>AnyCPU</Platforms>
 </PropertyGroup>
 
 <PropertyGroup Condition=" '$(Configuration)|$(Platform)' == 'Debug|AnyCPU' ">
+  <TargetFramework>net35</TargetFramework>
+  <AssemblyName>COM3D2.VoiceShortcutManager.Plugin</AssemblyName>
   <DebugSymbols>true</DebugSymbols>
   <DebugType>full</DebugType>
   <Optimize>false</Optimize>
@@ -27,6 +26,8 @@
   <WarningLevel>4</WarningLevel>
 </PropertyGroup>
 <PropertyGroup Condition=" '$(Configuration)|$(Platform)' == 'Release|AnyCPU' ">
+  <TargetFramework>net35</TargetFramework>
+  <AssemblyName>COM3D2.VoiceShortcutManager.Plugin</AssemblyName>
   <DebugType>pdbonly</DebugType>
   <Optimize>true</Optimize>
   <OutputPath>bin\Release\</OutputPath>
@@ -35,36 +36,52 @@
   <WarningLevel>4</WarningLevel>
 </PropertyGroup>
 
-
 <PropertyGroup Condition=" '$(Configuration)|$(Platform)' == 'Debug_2_5|AnyCPU' ">
+  <TargetFramework>net48</TargetFramework>
+  <AssemblyName>COM3D25.VoiceShortcutManager.Plugin</AssemblyName>
   <DebugSymbols>true</DebugSymbols>
   <DebugType>full</DebugType>
   <Optimize>false</Optimize>
   <OutputPath>bin\Debug\</OutputPath>
-  <DefineConstants>DEBUG;TRACE;COM3D2_5</DefineConstants>
+  <DefineConstants>DEBUG;TRACE;COM3D2_5;UNITY_2022_3</DefineConstants>
   <ErrorReport>prompt</ErrorReport>
   <WarningLevel>4</WarningLevel>
 </PropertyGroup>
 <PropertyGroup Condition=" '$(Configuration)|$(Platform)' == 'Release_2_5|AnyCPU' ">
+  <TargetFramework>net48</TargetFramework>
+  <AssemblyName>COM3D25.VoiceShortcutManager.Plugin</AssemblyName>
   <DebugType>pdbonly</DebugType>
   <Optimize>true</Optimize>
   <OutputPath>bin\Release\</OutputPath>
-  <DefineConstants>TRACE;COM3D2_5</DefineConstants>
+  <DefineConstants>TRACE;COM3D2_5;UNITY_2022_3</DefineConstants>
   <ErrorReport>prompt</ErrorReport>
   <WarningLevel>4</WarningLevel>
-</PropertyGroup>  
-  
+</PropertyGroup>
+
+<PropertyGroup>
+  <TargetFramework Condition="'$(TargetFramework)' == ''">net35</TargetFramework>
+  <AssemblyName Condition="'$(AssemblyName)' == ''">COM3D2.VoiceShortcutManager.Plugin</AssemblyName>
+</PropertyGroup>
+
+<Choose>
+  <When Condition="$(Configuration.Contains('2_5'))">
+    <ItemGroup>
+      <PackageReference Include="UnityEngine.Modules" Version="2022.3.62" IncludeAssets="compile" />
+      <PackageReference Include="COM3D2.GameLibs" Version="3.46.1-r.0" IncludeAssets="compile" />
+    </ItemGroup>
+  </When>
+  <Otherwise>
+    <ItemGroup>
+      <PackageReference Include="UnityEngine.Modules" Version="5.6.4" IncludeAssets="compile" />
+      <PackageReference Include="COM3D2.GameLibs" Version="2.46.1-r.0" IncludeAssets="compile" />
+    </ItemGroup>
+  </Otherwise>
+</Choose>
 
 <ItemGroup>
-  <PackageReference Include="COM3D2.GameLibs" Version="2.43.1-r.0" />
-  <Reference Include="UnityEngine">
-    <HintPath>..\libs\UnityEngine.dll</HintPath>
-  </Reference>
   <Reference Include="UnityInjector">
-    <HintPath>..\libs\UnityInjector.dll</HintPath>
-  </Reference>
-  <Reference Include="COM3D2.VibeYourMaid.Plugin">
-    <HintPath>.\lib\COM3D2.VibeYourMaid.Plugin.dll</HintPath>
+    <HintPath>lib\UnityInjector.dll</HintPath>
+    <Private>false</Private>
   </Reference>
   <Reference Include="System" />
   <Reference Include="System.Core" />
