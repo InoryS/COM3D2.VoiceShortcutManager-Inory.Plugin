@@ -59,7 +59,7 @@ Use voice to control my [facehugger mod](https://mega.nz/folder/U6Jy0a6a#Pv5G9G_
             <props>
                 <PropInfo>
                     <mpn>accanl</mpn>
-                    <filename>InoryS_FaceHugger_蟲姦_accanl_z1.menu</filename>
+                    <filename>InoryS_FaceHugger_accanl_z1.menu</filename>
                     <temp>false</temp>
                 </PropInfo>
             </props>
@@ -236,7 +236,7 @@ All rights belong to the original author [@ankokusamochi](https://x.com/ankokusa
             <props>
                 <PropInfo>
                     <mpn>accanl</mpn>
-                    <filename>InoryS_FaceHugger_蟲姦_accanl_z1.menu</filename>
+                    <filename>InoryS_FaceHugger_accanl_z1.menu</filename>
                     <temp>false</temp>
                 </PropInfo>
             </props>
