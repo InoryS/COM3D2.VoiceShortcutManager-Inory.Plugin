@@ -22,7 +22,7 @@ import sys
 DEFAULT_SOURCE = "COM3D2.VoiceShortcutManager.Plugin.cs"
 
 PATTERN = re.compile(
-    r'public\s+const\s+string\s+VERSION\s*=\s*"([0-9][0-9.]*)"')
+    r'(?:public\s+)?const\s+string\s+VERSION\s*=\s*"([0-9][0-9.]*)"')
 
 
 def main():

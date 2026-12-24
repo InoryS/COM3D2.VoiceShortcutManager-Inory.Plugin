@@ -49,6 +49,17 @@ jobs:
           # Keep the token out of .git/config, so code running during the build cannot read it
           persist-credentials: false
 
+      # 单独检出触发 workflow 所在 ref 的发布脚本，便于手动补发不含 .github/scripts 的旧 tag
+      # Checkout release scripts from the workflow's own ref so manually re-releasing older tags works
+      - name: Checkout Release Scripts
+        uses: actions/checkout@v6
+        with:
+          path: _ci_tools
+          sparse-checkout: |
+            .github/scripts/
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+
       - name: Resolve Release Metadata
         id: meta
         env:
@@ -64,7 +75,7 @@ jobs:
           # 这里直接拦住（允许带 -suffix 的预发布 tag）
           # The VERSION constant is the single source of the version; a mismatch means it was
           # forgotten, so stop here instead of shipping a wrong version (allows -suffix prerelease tags)
-          VERSION="$(python3 .github/scripts/version.py)"
+          VERSION="$(python3 _ci_tools/.github/scripts/version.py)"
           if [ -z "${VERSION}" ]; then
             echo "::error::cannot read version from the VERSION constant"
             exit 1
@@ -103,12 +114,12 @@ jobs:
 
       - name: Package Release Archives
         run: |
-          python3 .github/scripts/package.py \
+          python3 _ci_tools/.github/scripts/package.py \
             --target COM3D2 \
             --version "${{ steps.meta.outputs.version }}" \
             --build-root bin/Release \
             --output-dir dist
-          python3 .github/scripts/package.py \
+          python3 _ci_tools/.github/scripts/package.py \
             --target COM3D25 \
             --version "${{ steps.meta.outputs.version }}" \
             --build-root bin/Release \
