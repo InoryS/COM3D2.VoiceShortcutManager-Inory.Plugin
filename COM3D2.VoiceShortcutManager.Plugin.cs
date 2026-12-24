@@ -25,26 +25,26 @@ com3d2.vibeyourmaid.plugin.dll (ver2.1.0.0以降) が必要
 [assembly: AssemblyTitle("VoiceShortcutManager COM3D2")]
 #endif
 
-[assembly: AssemblyVersion("2.3.1")]
+[assembly: AssemblyVersion(COM3D2.VoiceShortcutManager.Plugin.VoiceShortcutManager.VERSION)]
 
 namespace COM3D2.VoiceShortcutManager.Plugin
 {
 #if COM3D2_5
     [
         PluginName("COM3D25.VoiceShortcutManager"),
-        PluginVersion("2.3.1"),
+        PluginVersion(VERSION),
         DefaultExecutionOrder(-1)
     ]
 #else
     [
         PluginName("COM3D2.VoiceShortcutManager"),
-        PluginVersion("2.3.1"),
+        PluginVersion(VERSION),
         DefaultExecutionOrder(-1)
     ]
 #endif
     public class VoiceShortcutManager : PluginBase
     {
-        const string VERSION = "2.3.1";
+        public const string VERSION = "2.3.1";
 
         private bool bVR = false;
 
