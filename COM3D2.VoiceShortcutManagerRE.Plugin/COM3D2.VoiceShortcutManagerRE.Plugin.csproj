@@ -114,7 +114,7 @@
 
     <!-- Single source of the version is the PluginVersion constant in Plugin.cs;
          the SDK derives AssemblyVersion / FileVersion / MyPluginInfo.PLUGIN_VERSION from <Version>. -->
-    <PluginVersionFromSource Condition="$([System.IO.File]::Exists('$(MSBuildProjectDirectory)/Plugin.cs'))">$([System.Text.RegularExpressions.Regex]::Match($([System.IO.File]::ReadAllText('$(MSBuildProjectDirectory)/Plugin.cs')), 'PluginVersion\s*=\s*&quot;([0-9][0-9.]*)&quot;').Groups[1].Value)</PluginVersionFromSource>
+    <PluginVersionFromSource Condition="$([System.IO.File]::Exists('$(MSBuildProjectDirectory)/COM3D2.VoiceShortcutManagerRE.Plugin.cs'))">$([System.Text.RegularExpressions.Regex]::Match($([System.IO.File]::ReadAllText('$(MSBuildProjectDirectory)/Plugin.cs')), 'PluginVersion\s*=\s*&quot;([0-9][0-9.]*)&quot;').Groups[1].Value)</PluginVersionFromSource>
     <Version Condition="'$(PluginVersionFromSource)' != ''">$(PluginVersionFromSource)</Version>
   </PropertyGroup>
 
