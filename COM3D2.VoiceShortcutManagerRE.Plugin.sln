@@ -1,0 +1,30 @@
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.0.31903.59
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "COM3D2.VoiceShortcutManagerRE.Plugin", "COM3D2.VoiceShortcutManagerRE.Plugin\COM3D2.VoiceShortcutManagerRE.Plugin.csproj", "{7F5B2A3E-84C1-4D9A-9E6F-2B1C8A4D5E70}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		COM3D2-Debug|Any CPU = COM3D2-Debug|Any CPU
+		COM3D2-Release|Any CPU = COM3D2-Release|Any CPU
+		COM3D25_UNITY_2022-Debug|Any CPU = COM3D25_UNITY_2022-Debug|Any CPU
+		COM3D25_UNITY_2022-Release|Any CPU = COM3D25_UNITY_2022-Release|Any CPU
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{7F5B2A3E-84C1-4D9A-9E6F-2B1C8A4D5E70}.COM3D2-Debug|Any CPU.ActiveCfg = COM3D2-Debug|Any CPU
+		{7F5B2A3E-84C1-4D9A-9E6F-2B1C8A4D5E70}.COM3D2-Debug|Any CPU.Build.0 = COM3D2-Debug|Any CPU
+		{7F5B2A3E-84C1-4D9A-9E6F-2B1C8A4D5E70}.COM3D2-Release|Any CPU.ActiveCfg = COM3D2-Release|Any CPU
+		{7F5B2A3E-84C1-4D9A-9E6F-2B1C8A4D5E70}.COM3D2-Release|Any CPU.Build.0 = COM3D2-Release|Any CPU
+		{7F5B2A3E-84C1-4D9A-9E6F-2B1C8A4D5E70}.COM3D25_UNITY_2022-Debug|Any CPU.ActiveCfg = COM3D25_UNITY_2022-Debug|Any CPU
+		{7F5B2A3E-84C1-4D9A-9E6F-2B1C8A4D5E70}.COM3D25_UNITY_2022-Debug|Any CPU.Build.0 = COM3D25_UNITY_2022-Debug|Any CPU
+		{7F5B2A3E-84C1-4D9A-9E6F-2B1C8A4D5E70}.COM3D25_UNITY_2022-Release|Any CPU.ActiveCfg = COM3D25_UNITY_2022-Release|Any CPU
+		{7F5B2A3E-84C1-4D9A-9E6F-2B1C8A4D5E70}.COM3D25_UNITY_2022-Release|Any CPU.Build.0 = COM3D25_UNITY_2022-Release|Any CPU
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(ExtensibilityGlobals) = postSolution
+		SolutionGuid = {A3D94E2B-1C7F-4E8B-85A6-91F2C6B0D41E}
+	EndGlobalSection
+EndGlobal

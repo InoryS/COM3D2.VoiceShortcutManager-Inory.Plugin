@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: "要发布的 tag，必须已存在于仓库中（例如 v2.3.1）/ Tag to publish, must already exist (e.g. v2.3.1)"
+        description: "要发布的 tag，必须已存在于仓库中（例如 v1.0.0）/ Tag to publish, must already exist (e.g. v1.0.0)"
         required: true
         type: string
       regenerate_notes:
@@ -71,23 +71,23 @@ jobs:
             echo "::error::tag ${TAG} does not exist in this repository"
             exit 1
           fi
-          # 版本号的唯一来源是插件主类里的 VERSION 常量，和 tag 不一致就是漏改了版本号，
+          # 版本号的唯一来源是 Plugin.cs 里的 PluginVersion 常量，和 tag 不一致就是漏改了版本号，
           # 这里直接拦住（允许带 -suffix 的预发布 tag）
-          # The VERSION constant is the single source of the version; a mismatch means it was
+          # The PluginVersion constant is the single source of the version; a mismatch means it was
           # forgotten, so stop here instead of shipping a wrong version (allows -suffix prerelease tags)
           VERSION="$(python3 _ci_tools/.github/scripts/version.py)"
           if [ -z "${VERSION}" ]; then
-            echo "::error::cannot read version from the VERSION constant"
+            echo "::error::cannot read version from the PluginVersion constant"
             exit 1
           fi
           TAG_BASE="${TAG%%-*}"
           if [ "v${VERSION}" != "${TAG_BASE}" ]; then
-            echo "::error::VERSION is ${VERSION}, does not match tag ${TAG}"
+            echo "::error::PluginVersion is ${VERSION}, does not match tag ${TAG}"
             exit 1
           fi
           ARCHIVE_VERSION="${TAG#v}"
-          # 带连字符的版本号（v2.3.1-rc1 之类）视为预发布
-          # A tag containing a hyphen (v2.3.1-rc1 and the like) is treated as a prerelease
+          # 带连字符的版本号（v1.0.0-rc1 之类）视为预发布
+          # A tag containing a hyphen (v1.0.0-rc1 and the like) is treated as a prerelease
           if [[ "${TAG}" == *-* ]]; then
             PRERELEASE=true
           else
@@ -107,22 +107,22 @@ jobs:
       # 两个目标框架都要编：COM3D2 是 Unity 5.6 / net35，COM3D2.5 是 Unity 2022 / net48
       # Both target frameworks are built: COM3D2 is Unity 5.6 / net35, COM3D2.5 is Unity 2022 / net48
       - name: Build COM3D2
-        run: dotnet build COM3D2.VoiceShortcutManager.Plugin.sln -c Release
+        run: dotnet build COM3D2.VoiceShortcutManagerRE.Plugin.sln -c COM3D2-Release
 
       - name: Build COM3D25
-        run: dotnet build COM3D2.VoiceShortcutManager.Plugin.sln -c Release_2_5
+        run: dotnet build COM3D2.VoiceShortcutManagerRE.Plugin.sln -c COM3D25_UNITY_2022-Release
 
       - name: Package Release Archives
         run: |
           python3 _ci_tools/.github/scripts/package.py \
             --target COM3D2 \
             --version "${{ steps.meta.outputs.version }}" \
-            --build-root bin/Release \
+            --build-root COM3D2.VoiceShortcutManagerRE.Plugin/bin/Release \
             --output-dir dist
           python3 _ci_tools/.github/scripts/package.py \
             --target COM3D25 \
             --version "${{ steps.meta.outputs.version }}" \
-            --build-root bin/Release \
+            --build-root COM3D2.VoiceShortcutManagerRE.Plugin/bin/Release \
             --output-dir dist
           ls -l dist/
 

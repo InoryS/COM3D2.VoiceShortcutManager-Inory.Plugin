@@ -1,28 +1,26 @@
 using System;
 using System.Collections.Generic;
+using System.Xml.Serialization;
 using UnityEngine;
 
-namespace COM3D2.VoiceShortcutManager.Plugin
+namespace COM3D2.VoiceShortcutManagerRE.Plugin.Config
 {
-    //汎用音声設定用 設定値を2つ文字列で格納
     public class VymVoiceInfo
     {
-        public string value; //引数の型に合わせてパースする
-        public string value2; //引数の型に合わせてパースする
+        public string value;
+        public string value2;
         public string[] voice;
 
         public VymVoiceInfo()
         {
         }
 
-        //値は1つ
         public VymVoiceInfo(string value, string[] voice)
         {
             this.value = value;
             this.voice = voice;
         }
 
-        //値は2つ
         public VymVoiceInfo(string value, string value2, string[] voice)
         {
             this.value = value;
@@ -31,7 +29,6 @@ namespace COM3D2.VoiceShortcutManager.Plugin
         }
     }
 
-    //移動用のベクター情報
     public class VymMoveInfo
     {
         public Vector3 move;
@@ -50,28 +47,25 @@ namespace COM3D2.VoiceShortcutManager.Plugin
         }
     }
 
-    ///表示、モーション、ボイスセットを同時に変更する
     public class VymFaceMotionInfo
     {
         public string face;
-        public string blend; //nullならブレンド変更なし
-        public string[] tags; //表情詳細
+        public string blend;
+        public string[] tags;
         public string[] motion;
-        public string loop; //最後のモーションのループ状態 falseで停止した場合次のモーションはCrossFadeしない ※設定ファイルに出力しないように文字列
-        public string voiceSet; //ボイスセットファイル名
+        public string loop;
+        public string voiceSet;
         public string[] voice;
 
         public VymFaceMotionInfo()
         {
         }
 
-        //音声キーワードを先に設定
         public VymFaceMotionInfo(string[] voice)
         {
             this.voice = voice;
         }
 
-        //表情のみを設定
         public VymFaceMotionInfo addFace(string face, string blend)
         {
             this.face = face;
@@ -79,22 +73,19 @@ namespace COM3D2.VoiceShortcutManager.Plugin
             return this;
         }
 
-        //表情詳細のみを設定
         public VymFaceMotionInfo addFaceTag(string[] tags)
         {
             this.tags = tags;
             return this;
         }
 
-        //モーションのみを設定
         public VymFaceMotionInfo addMotion(string[] motion, bool loop)
         {
             this.motion = motion;
-            this.loop = loop ? "true" : "false"; //小文字で設定
+            this.loop = loop ? "true" : "false";
             return this;
         }
 
-        //ボイスセットのみを設定
         public VymFaceMotionInfo addVoiceSet(string voiceSet)
         {
             this.voiceSet = voiceSet;
@@ -102,12 +93,11 @@ namespace COM3D2.VoiceShortcutManager.Plugin
         }
     }
 
-    //設定変更用
     public class VymConfigInfo
     {
-        public string name; //設定フィールド名
-        public string value; //文字列以外の型はパースしてからSetValue
-        public bool init; //trueなら再読込時と同様の初期化処理をする
+        public string name;
+        public string value;
+        public bool init;
         public string[] voice;
 
         public VymConfigInfo()
@@ -123,42 +113,32 @@ namespace COM3D2.VoiceShortcutManager.Plugin
         }
     }
 
-    public class VymConfig
+    [XmlRoot("VymConfig")]
+    public class VymConfigData
     {
-        //コンストラクタ XML読み込みで必要
-        public VymConfig()
+        public VymConfigData()
         {
         }
 
-        //VYMのConfig変更
-        //boolは"toggle"の指定可能 設定の再初期処理が必要ならresetはtrue
         public VymConfigInfo[] vymConfig =
         {
             new VymConfigInfo("mainGuiFlag", "1", false, new string[] { "リモコン表示" }),
             new VymConfigInfo("mainGuiFlag", "0", false, new string[] { "リモコン非表示" }),
             new VymConfigInfo("osawariEnabled", "true", false, new string[] { "おさわり開始", "おさわり有効" }),
             new VymConfigInfo("osawariEnabled", "false", false, new string[] { "おさわり終了", "おさわり無効" }),
-            //VR用
             new VymConfigInfo("vrCameraMoveLimit", "true", false, new string[] { "最短制限" }),
             new VymConfigInfo("vrCameraMoveLimit", "false", false, new string[] { "最短制限解除" }),
         };
 
-        //メイド選択
         public string[] vymSelectFrontMaid = { "正面のメイド" };
 
-        //名前でメインメイドを選択
-        public VymVoiceInfo[] vymSelectMaidName =
-        {
-            //new VymVoiceInfo("聖道 まりあ", new string[]{"無垢選択"}),
-        };
+        public VymVoiceInfo[] vymSelectMaidName = { };
 
         public string[] vymPrevMaid = { "前のメイド" };
         public string[] vymNextMaid = { "次のメイド" };
         public string[] vymLeftMaid = { "左のメイド" };
-
         public string[] vymRightMaid = { "右のメイド" };
 
-        //メイドをリンク・同期
         public VymVoiceInfo[] vymMaidLink =
         {
             new VymVoiceInfo("all", new string[] { "全リンク" }),
@@ -168,7 +148,6 @@ namespace COM3D2.VoiceShortcutManager.Plugin
             new VymVoiceInfo("sync", new string[] { "モーション同期", "同期する" }),
         };
 
-        //VRカメラ移動
         public VymMoveInfo[] vymCamMove =
         {
             new VymMoveInfo(new Vector3(+1f, 0f, 0f), true, new string[] { "右に移動" }),
@@ -185,19 +164,15 @@ namespace COM3D2.VoiceShortcutManager.Plugin
             new VymMoveInfo(new Vector3(0f, 0f, -0.05f), false, new string[] { "5センチ後ろ" }),
         };
 
-        //カメラ距離
         public VymVoiceInfo[] vymCamDistance =
         {
             new VymVoiceInfo("-25%", new string[] { "近づく" }),
             new VymVoiceInfo("+25%", new string[] { "離れる" }),
         };
 
-        //カメラ回転
         public string[] vymCamFront = { "メイド正面" };
-
         public string[] vymCamBack = { "メイド背面", "メイドの後ろ" };
 
-        //カメラ部位正面
         public VymVoiceInfo[] vymCamTarget =
         {
             new VymVoiceInfo("0.3", "1", new string[] { "顔の前" }),
@@ -208,40 +183,34 @@ namespace COM3D2.VoiceShortcutManager.Plugin
             new VymVoiceInfo("0.3", "-3", new string[] { "腰の後ろ", "尻の前" }),
         };
 
-        //男の頭に移動
-        //第1引数: -1=表示中の最初の男, 0=ご主人様, 1～モブ男  第2引数:-1変更なし, 0=男の顔の向き, 1=顔, 2=胸, 3=股間
         public VymVoiceInfo[] vymCamManHead =
         {
-            new VymVoiceInfo("-1", "1", new string[] { "男に移動", "男の位置" }), //男の頭位置からメイドの顔方向を向く
-            new VymVoiceInfo("-1", "0", new string[] { "男視点" }), //男の顔の方向 1人称モードにはしない
+            new VymVoiceInfo("-1", "1", new string[] { "男に移動", "男の位置" }),
+            new VymVoiceInfo("-1", "0", new string[] { "男視点" }),
             new VymVoiceInfo("0", "0", new string[] { "ご主人様視点" }),
         };
 
-        //視点変更 一人称
         public VymVoiceInfo[] vymFps =
         {
             new VymVoiceInfo("0", new string[] { "一人称解除", "一人称終了", "FPS解除", "FPS終了" }),
             new VymVoiceInfo("1", new string[] { "一人称開始", "FPS開始" }),
         };
 
-        //視点変更 メイド固定
         public VymVoiceInfo[] vymFollow =
         {
             new VymVoiceInfo("0", new string[] { "メイド固定解除", "固定解除" }),
             new VymVoiceInfo("1", new string[] { "メイド固定" }),
         };
 
-        //視点変更 注視点
         public VymVoiceInfo[] vymLookPoint =
         {
             new VymVoiceInfo("0", new string[] { "胸に固定" }),
             new VymVoiceInfo("1", new string[] { "顔に固定" }),
             new VymVoiceInfo("2", new string[] { "腰に固定" }),
-            new VymVoiceInfo("10", new string[] { "アングル固定" }), //10ならアングルだけON 11ならメイド固定もON
+            new VymVoiceInfo("10", new string[] { "アングル固定" }),
             new VymVoiceInfo("-10", new string[] { "アングル解除" }),
         };
 
-        //地面判定 高さの先頭に"+"や"-"がついていたら相対値で変更
         public VymVoiceInfo[] vymBoneHitHeight =
         {
             new VymVoiceInfo("-1", new string[] { "地面下げる" }),
@@ -249,14 +218,12 @@ namespace COM3D2.VoiceShortcutManager.Plugin
             new VymVoiceInfo("0", new string[] { "地面ゼロ" }),
         };
 
-        //コライダー Slot複数指定はカンマ区切り 髪以外も指定可能
         public VymVoiceInfo[] vymCollider =
         {
             new VymVoiceInfo("hairR,hairT", "true", new string[] { "コライダー有効" }),
             new VymVoiceInfo("hairR,hairT", "false", new string[] { "コライダー無効" }),
         };
 
-        //興奮値 先頭に"+"や"-"がついていたら相対値で変更
         public VymVoiceInfo[] vymExcite =
         {
             new VymVoiceInfo("-100", new string[] { "興奮下げる" }),
@@ -264,28 +231,24 @@ namespace COM3D2.VoiceShortcutManager.Plugin
             new VymVoiceInfo("0", new string[] { "興奮なし" }),
         };
 
-        //男表示非表示 マイナスなら非表示 男はビット指定(1=ご主人様 2=男1 4=男2 8=男3 16=男4 32=男5)
         public VymVoiceInfo[] vymManVisible =
         {
             new VymVoiceInfo("1", new string[] { "ご主人様表示" }),
             new VymVoiceInfo("-1", new string[] { "ご主人様非表示" }),
             new VymVoiceInfo("2", new string[] { "モブ表示" }),
-            new VymVoiceInfo("-255", new string[] { "男非表示" }), //0b11111111
-            new VymVoiceInfo("-254", new string[] { "モブ非表示" }), //0b11111110
+            new VymVoiceInfo("-255", new string[] { "男非表示" }),
+            new VymVoiceInfo("-254", new string[] { "モブ非表示" }),
         };
 
-        //射精 男はビット指定(1=ご主人様 2=男1 4=男2 8=男3 16=男4 32=男5)
-        //強制射精(メイドとリンクしている場合のみ)  射精ロック(数値の前に "+"でロック "-"でロック解除)
         public VymVoiceInfo[] vymSyasei =
         {
             new VymVoiceInfo("1", new string[] { "射精する" }),
             new VymVoiceInfo("2", new string[] { "モブ射精" }),
-            new VymVoiceInfo("255", new string[] { "全員射精" }), //0b11111111
+            new VymVoiceInfo("255", new string[] { "全員射精" }),
             new VymVoiceInfo("+255", new string[] { "射精ロック" }),
             new VymVoiceInfo("-255", new string[] { "射精ロック解除" }),
         };
 
-        //拭き取り
         public VymVoiceInfo[] vymFukitori =
         {
             new VymVoiceInfo("0", new string[] { "拭き取り" }),
@@ -293,23 +256,20 @@ namespace COM3D2.VoiceShortcutManager.Plugin
             new VymVoiceInfo("2", new string[] { "体拭き取り", "体を拭く" }),
         };
 
-        //尿
         public VymVoiceInfo[] vymStartNyo =
         {
             new VymVoiceInfo("0", new string[] { "おしっこして", "おしっこかけて", "漏らして" }),
             new VymVoiceInfo("1", new string[] { "全員おしっこ" }),
-            new VymVoiceInfo("2", new string[] { "同時におしっこ" }), //UNZIPのメインメイドとサブメイド
+            new VymVoiceInfo("2", new string[] { "同時におしっこ" }),
         };
 
-        //潮
         public VymVoiceInfo[] vymStartSio =
         {
             new VymVoiceInfo("0", new string[] { "潮吹き", "潮吹いて" }),
             new VymVoiceInfo("1", new string[] { "全員潮吹き" }),
-            new VymVoiceInfo("2", new string[] { "同時に潮吹き" }), //UNZIPのメインメイドとサブメイド
+            new VymVoiceInfo("2", new string[] { "同時に潮吹き" }),
         };
 
-        //バイブ強弱
         public VymVoiceInfo[] vymVibe =
         {
             new VymVoiceInfo("0", new string[] { "バイブOFF", "バイブ停止", "停止", "バイブ抜く" }),
@@ -317,16 +277,14 @@ namespace COM3D2.VoiceShortcutManager.Plugin
             new VymVoiceInfo("2", new string[] { "バイブ強", "バイブ強く" }),
         };
 
-        //バイブオート
         public VymVoiceInfo[] vymVibeAuto =
         {
-            new VymVoiceInfo("+1", new string[] { "バイブオート" }), //順次切替
+            new VymVoiceInfo("+1", new string[] { "バイブオート" }),
             new VymVoiceInfo("1", new string[] { "バイブじっくり" }),
             new VymVoiceInfo("2", new string[] { "バイブ激しく" }),
             new VymVoiceInfo("3", new string[] { "バイブほどほど" }),
         };
 
-        //Kupa開度とキーワード 開度の先頭に "+"や"-" がついていたら相対値で変更
         public VymVoiceInfo[] vymKupa =
         {
             new VymVoiceInfo("0", new string[] { "あそこ閉じる", "おまんこ閉じる" }),
@@ -351,7 +309,6 @@ namespace COM3D2.VoiceShortcutManager.Plugin
             new VymVoiceInfo("-30", new string[] { "クリ小さく", "クリ縮小" }),
         };
 
-        //UNZIP再生  MotionAdjuxt.xml のモーションと同じ名称(.anmは不要)  DLC無しの状態で使えるものを優先
         public VymVoiceInfo[] vymUnzip =
         {
             new VymVoiceInfo("om_aibu_hibu_1_f", new string[] { "愛撫" }),
@@ -387,7 +344,6 @@ namespace COM3D2.VoiceShortcutManager.Plugin
             new VymVoiceInfo("ran3p_2ana_1_f", new string[] { "乱交にけつ", "乱交にあな" }),
         };
 
-        //UNZIP派生モーション切り替え カンマ区切りで複数指定可 _も必要  夜伽中はそちらが優先されるので注意
         public VymVoiceInfo[] vymUnzipDerive =
         {
             new VymVoiceInfo(null, new string[] { "基本体位" }),
@@ -407,24 +363,21 @@ namespace COM3D2.VoiceShortcutManager.Plugin
             new VymVoiceInfo("_tekoki", new string[] { "手こきに変更", "手こきして" }),
         };
 
-        //UNZIPランダムモーション再生  EditMotionSet以下のxmlファイル名(.xmlは不要)
         public VymVoiceInfo[] vymUnzipRandom =
         {
             new VymVoiceInfo("ems_オナニーセット", new string[] { "オナニーセット" }),
             new VymVoiceInfo("ems_正常位セット", new string[] { "正常位セット" }),
         };
 
-        //前後のモーションへ切り替え ランダムモーションセット再生中は モーション、カテゴリ、モーションセットの切り替え
         public VymVoiceInfo[] vymUnzipChange =
         {
             new VymVoiceInfo("-1", new string[] { "前のモーション", "前の体位" }),
-            new VymVoiceInfo("1", new string[] { "次のモーション", "次の体位", "体位変更" }), //ランダムモーション変更
-            new VymVoiceInfo("2", new string[] { "カテゴリ変更" }), //ランダムカテゴリ変更
-            new VymVoiceInfo("-3", new string[] { "前のモーションセット" }), //ランダムモーションセット変更
-            new VymVoiceInfo("3", new string[] { "次のモーションセット", "モーションセット変更" }), //ランダムモーションセット変更
+            new VymVoiceInfo("1", new string[] { "次のモーション", "次の体位", "体位変更" }),
+            new VymVoiceInfo("2", new string[] { "カテゴリ変更" }),
+            new VymVoiceInfo("-3", new string[] { "前のモーションセット" }),
+            new VymVoiceInfo("3", new string[] { "次のモーションセット", "モーションセット変更" }),
         };
 
-        //抜く trueは強制外出し
         public VymVoiceInfo[] vymRemoveMotion =
         {
             new VymVoiceInfo("false", new string[] { "抜く", "ちんこ抜く", "待機" }),
@@ -434,14 +387,12 @@ namespace COM3D2.VoiceShortcutManager.Plugin
         public string[] vymInsertMotion = { "入れる", "ちんこ入れる", "挿入", "再挿入" };
         public string[] vymSumataMotion = { "素股", "素股して" };
 
-        //後ろを使う
         public VymVoiceInfo[] vymAnalMode =
         {
             new VymVoiceInfo("false", new string[] { "前を使う", "前に入れる" }),
             new VymVoiceInfo("true", new string[] { "後ろを使う", "後ろに入れる" }),
         };
 
-        //ボイスセット設定  EditVoiseSet以下のxmlファイル名(.xmlは不要)
         public VymVoiceInfo[] vymVoiceSet =
         {
             new VymVoiceInfo(null, new string[] { "ボイスセット解除" }),
@@ -460,7 +411,6 @@ namespace COM3D2.VoiceShortcutManager.Plugin
             new VymVoiceInfo("evs_挿入事後(中出し)", new string[] { "事後中出しボイス", "中出しボイス" }),
         };
 
-        //キスボイスセット設定  EditVoiseSet以下のxmlファイル名(.xmlは不要)
         public VymVoiceInfo[] vymKissVoiceSet =
         {
             new VymVoiceInfo(null, new string[] { "キスボイス解除" }),
@@ -473,10 +423,8 @@ namespace COM3D2.VoiceShortcutManager.Plugin
             new VymVoiceInfo("evs_キス(嫌悪)_客", new string[] { "キスボイス嫌悪客" }),
         };
 
-        //表情とモーションとボイスセット切り替えをまとめて設定
         public VymFaceMotionInfo[] vymFaceMotion =
         {
-            //表情変更 表情ブレンド 頬と涙は含まれていれば変更しない "よだれ"は含まれていない場合は削除される
             new VymFaceMotionInfo(new string[] { "普通の顔" }).addFace("通常", "頬０涙０"),
             new VymFaceMotionInfo(new string[] { "微笑み", "微笑んで" }).addFace("微笑み", "頬０涙０"),
             new VymFaceMotionInfo(new string[] { "優しさ", "優しい顔" }).addFace("優しさ", "頬０涙０"),
@@ -505,8 +453,6 @@ namespace COM3D2.VoiceShortcutManager.Plugin
             new VymFaceMotionInfo(new string[] { "よだれ" }).addFace(null, "よだれ"),
             new VymFaceMotionInfo(new string[] { "よだれ拭く", "よだれ無し" }).addFace(null, ""),
 
-            //表情詳細設定 表情と両方設定されていたらこちらを優先
-            //表情ブレンド用のタグ名と値を「:」で区切って指定します  (fbフェイスも eyeclose eyeclose2 のように指定)
             new VymFaceMotionInfo(new string[] { "普通の目", "目戻して" }).addFaceTag(new string[]
                 { "eyeclose:0", "eyeclose2:0", "eyeclose3:0", "eyeclose6:0", "eyebig:0", "hitomis:0", "hitomih:0" }),
             new VymFaceMotionInfo(new string[] { "目を開けて" }).addFaceTag(new string[]
@@ -542,7 +488,7 @@ namespace COM3D2.VoiceShortcutManager.Plugin
             new VymFaceMotionInfo(new string[] { "口角戻して" }).addFaceTag(new string[] { "mouthup:0" }),
             new VymFaceMotionInfo(new string[] { "口細めて" }).addFaceTag(new string[] { "mouthc:+25" }),
             new VymFaceMotionInfo(new string[] { "口広げて" }).addFaceTag(new string[] { "mouthc:-25" }),
-            new VymFaceMotionInfo(new string[] { "への字口" }).addFaceTag(new string[] { "mouthhe:+50", "mouthdw:0", }),
+            new VymFaceMotionInfo(new string[] { "への字口" }).addFaceTag(new string[] { "mouthhe:+50", "mouthdw:0" }),
             new VymFaceMotionInfo(new string[] { "困った口" }).addFaceTag(new string[] { "mouthdw:+50", "mouthhe:0" }),
             new VymFaceMotionInfo(new string[] { "普通の眉", "眉戻して" }).addFaceTag(new string[]
                 { "mayuup:0", "mayuha:0", "mayuv:0", "mayuw:0", "mayuvhalf:0" }),
@@ -555,28 +501,21 @@ namespace COM3D2.VoiceShortcutManager.Plugin
             new VymFaceMotionInfo(new string[] { "舌戻して" }).addFaceTag(new string[]
                 { "tangopen:0", "tangout:0", "tangup:0" }),
 
-            //モーション変更 (.anmは不要)
             new VymFaceMotionInfo(new string[] { "基本立ち" }).addMotion(new string[] { "maid_stand01" }, true),
-            new VymFaceMotionInfo(new string[] { "ぽよんぽよん" }).addMotion(new string[] { "edit_pose21_mune_tate_f_once_" },
-                true),
-            new VymFaceMotionInfo(new string[] { "ぷるんぷるん" }).addMotion(new string[] { "edit_pose21_mune_yoko_f_once_" },
-                true),
+            new VymFaceMotionInfo(new string[] { "ぽよんぽよん" }).addMotion(new string[] { "edit_pose21_mune_tate_f_once_" }, true),
+            new VymFaceMotionInfo(new string[] { "ぷるんぷるん" }).addMotion(new string[] { "edit_pose21_mune_yoko_f_once_" }, true),
             new VymFaceMotionInfo(new string[] { "ソファ座り" }).addMotion(new string[] { "kaiwa_sofa_1_f" }, true),
             new VymFaceMotionInfo(new string[] { "膝立ち" }).addMotion(new string[] { "pose_02_f" }, true),
             new VymFaceMotionInfo(new string[] { "ピロートーク" }).addMotion(new string[] { "pillow_talk_f" }, true),
-            new VymFaceMotionInfo(new string[] { "ピロートークキス" }).addMotion(new string[] { "pillow_talk_dakituki_kiss_f" },
-                true),
+            new VymFaceMotionInfo(new string[] { "ピロートークキス" }).addMotion(new string[] { "pillow_talk_dakituki_kiss_f" }, true),
             new VymFaceMotionInfo(new string[] { "気絶" }).addMotion(new string[] { "hanyou_kizetu_f" }, true),
             new VymFaceMotionInfo(new string[] { "犬ポーズ" }).addMotion(new string[] { "inu_pose_f" }, true),
-            new VymFaceMotionInfo(new string[] { "もみもみ" }).addMotion(new string[] { "momi_momi_f" }, true), //胸物理固定
+            new VymFaceMotionInfo(new string[] { "もみもみ" }).addMotion(new string[] { "momi_momi_f" }, true),
             new VymFaceMotionInfo(new string[] { "くるっと回る" }).addMotion(new string[] { "turn01" }, true),
             new VymFaceMotionInfo(new string[] { "体を隠す" }).addMotion(new string[] { "sys_munehide" }, true)
                 .addFace("恥ずかしい", "頬０涙０"),
-            new VymFaceMotionInfo(new string[] { "お辞儀する" }).addMotion(new string[] { "kaiwa_tati_ozigi_n_f_once_" },
-                true),
-            new VymFaceMotionInfo(new string[] { "バイバイ" }).addMotion(new string[] { "kaiwa_tati_teofuru_taiki_f" },
-                true),
-            //連続再生 待機モーションループ
+            new VymFaceMotionInfo(new string[] { "お辞儀する" }).addMotion(new string[] { "kaiwa_tati_ozigi_n_f_once_" }, true),
+            new VymFaceMotionInfo(new string[] { "バイバイ" }).addMotion(new string[] { "kaiwa_tati_teofuru_taiki_f" }, true),
             new VymFaceMotionInfo(new string[] { "お辞儀" }).addMotion(
                 new string[] { "kaiwa_tati_ozigi_n_f_ONCE_", "kaiwa_tati_taiki_f" }, true),
             new VymFaceMotionInfo(new string[] { "敬礼" }).addMotion(
@@ -596,7 +535,6 @@ namespace COM3D2.VoiceShortcutManager.Plugin
                     "kaiwa_sofa_1_f"
                 }, true),
 
-            //放尿ポーズ 待機モーションループ
             new VymFaceMotionInfo(new string[] { "露出放尿", "おしっこポーズ" })
                 .addMotion(new string[] { "rosyutu_hounyou_f_once_", "rosyutu_hounyou_taiki_f" }, true)
                 .addFace("恥ずかしい", "頬０涙０"),
@@ -606,11 +544,170 @@ namespace COM3D2.VoiceShortcutManager.Plugin
                 .addMotion(new string[] { "hentai_pose_hounyou_f_once_", "hentai_pose_03_f" }, true)
                 .addFace("恥ずかしい", "頬０涙０"),
 
-            //loopがfalseなので停止していたら次のモーションでCrossFadeしない
             new VymFaceMotionInfo(new string[] { "前に歩く" }).addMotion(new string[] { "aruki_1_idou_f_once_" }, false),
-
-            //マイポーズ
-            //new VymFaceMotionInfo(new string[]{"マイポーズテスト"}).addMotion(new string[]{"マイポーズ名"}, true),
         };
+
+        public void Normalize()
+        {
+            if (vymConfig == null) vymConfig = new VymConfigInfo[0];
+            if (vymSelectFrontMaid == null) vymSelectFrontMaid = new string[0];
+            if (vymSelectMaidName == null) vymSelectMaidName = new VymVoiceInfo[0];
+            if (vymPrevMaid == null) vymPrevMaid = new string[0];
+            if (vymNextMaid == null) vymNextMaid = new string[0];
+            if (vymLeftMaid == null) vymLeftMaid = new string[0];
+            if (vymRightMaid == null) vymRightMaid = new string[0];
+            if (vymMaidLink == null) vymMaidLink = new VymVoiceInfo[0];
+            if (vymCamMove == null) vymCamMove = new VymMoveInfo[0];
+            if (vymCamDistance == null) vymCamDistance = new VymVoiceInfo[0];
+            if (vymCamFront == null) vymCamFront = new string[0];
+            if (vymCamBack == null) vymCamBack = new string[0];
+            if (vymCamTarget == null) vymCamTarget = new VymVoiceInfo[0];
+            if (vymCamManHead == null) vymCamManHead = new VymVoiceInfo[0];
+            if (vymFps == null) vymFps = new VymVoiceInfo[0];
+            if (vymFollow == null) vymFollow = new VymVoiceInfo[0];
+            if (vymLookPoint == null) vymLookPoint = new VymVoiceInfo[0];
+            if (vymBoneHitHeight == null) vymBoneHitHeight = new VymVoiceInfo[0];
+            if (vymCollider == null) vymCollider = new VymVoiceInfo[0];
+            if (vymExcite == null) vymExcite = new VymVoiceInfo[0];
+            if (vymManVisible == null) vymManVisible = new VymVoiceInfo[0];
+            if (vymSyasei == null) vymSyasei = new VymVoiceInfo[0];
+            if (vymFukitori == null) vymFukitori = new VymVoiceInfo[0];
+            if (vymStartNyo == null) vymStartNyo = new VymVoiceInfo[0];
+            if (vymStartSio == null) vymStartSio = new VymVoiceInfo[0];
+            if (vymVibe == null) vymVibe = new VymVoiceInfo[0];
+            if (vymVibeAuto == null) vymVibeAuto = new VymVoiceInfo[0];
+            if (vymKupa == null) vymKupa = new VymVoiceInfo[0];
+            if (vymAnal == null) vymAnal = new VymVoiceInfo[0];
+            if (vymBokki == null) vymBokki = new VymVoiceInfo[0];
+            if (vymUnzip == null) vymUnzip = new VymVoiceInfo[0];
+            if (vymUnzipDerive == null) vymUnzipDerive = new VymVoiceInfo[0];
+            if (vymUnzipRandom == null) vymUnzipRandom = new VymVoiceInfo[0];
+            if (vymUnzipChange == null) vymUnzipChange = new VymVoiceInfo[0];
+            if (vymRemoveMotion == null) vymRemoveMotion = new VymVoiceInfo[0];
+            if (vymInsertMotion == null) vymInsertMotion = new string[0];
+            if (vymSumataMotion == null) vymSumataMotion = new string[0];
+            if (vymAnalMode == null) vymAnalMode = new VymVoiceInfo[0];
+            if (vymVoiceSet == null) vymVoiceSet = new VymVoiceInfo[0];
+            if (vymKissVoiceSet == null) vymKissVoiceSet = new VymVoiceInfo[0];
+            if (vymFaceMotion == null) vymFaceMotion = new VymFaceMotionInfo[0];
+        }
+    }
+
+    public sealed class VymVoiceArrayDescriptor
+    {
+        public string Key { get; private set; }
+        public Func<VymConfigData, VymVoiceInfo[]> Getter { get; private set; }
+        public Action<VymConfigData, VymVoiceInfo[]> Setter { get; private set; }
+
+        public VymVoiceArrayDescriptor(
+            string key,
+            Func<VymConfigData, VymVoiceInfo[]> getter,
+            Action<VymConfigData, VymVoiceInfo[]> setter)
+        {
+            Key = key;
+            Getter = getter;
+            Setter = setter;
+        }
+    }
+
+    public sealed class VymSimpleArrayDescriptor
+    {
+        public string Key { get; private set; }
+        public Func<VymConfigData, string[]> Getter { get; private set; }
+        public Action<VymConfigData, string[]> Setter { get; private set; }
+
+        public VymSimpleArrayDescriptor(
+            string key,
+            Func<VymConfigData, string[]> getter,
+            Action<VymConfigData, string[]> setter)
+        {
+            Key = key;
+            Getter = getter;
+            Setter = setter;
+        }
+    }
+
+    public static class VymConfigRegistry
+    {
+        public static readonly List<VymVoiceArrayDescriptor> VoiceGroups;
+        public static readonly List<VymSimpleArrayDescriptor> SimpleGroups;
+
+        private static readonly Dictionary<string, VymVoiceArrayDescriptor> VoiceGroupMap;
+        private static readonly Dictionary<string, VymSimpleArrayDescriptor> SimpleGroupMap;
+
+        static VymConfigRegistry()
+        {
+            VoiceGroups = new List<VymVoiceArrayDescriptor>
+            {
+                new VymVoiceArrayDescriptor("vymSelectMaidName", c => c.vymSelectMaidName, (c, v) => c.vymSelectMaidName = v),
+                new VymVoiceArrayDescriptor("vymMaidLink", c => c.vymMaidLink, (c, v) => c.vymMaidLink = v),
+                new VymVoiceArrayDescriptor("vymCamDistance", c => c.vymCamDistance, (c, v) => c.vymCamDistance = v),
+                new VymVoiceArrayDescriptor("vymCamTarget", c => c.vymCamTarget, (c, v) => c.vymCamTarget = v),
+                new VymVoiceArrayDescriptor("vymCamManHead", c => c.vymCamManHead, (c, v) => c.vymCamManHead = v),
+                new VymVoiceArrayDescriptor("vymFps", c => c.vymFps, (c, v) => c.vymFps = v),
+                new VymVoiceArrayDescriptor("vymFollow", c => c.vymFollow, (c, v) => c.vymFollow = v),
+                new VymVoiceArrayDescriptor("vymLookPoint", c => c.vymLookPoint, (c, v) => c.vymLookPoint = v),
+                new VymVoiceArrayDescriptor("vymBoneHitHeight", c => c.vymBoneHitHeight, (c, v) => c.vymBoneHitHeight = v),
+                new VymVoiceArrayDescriptor("vymCollider", c => c.vymCollider, (c, v) => c.vymCollider = v),
+                new VymVoiceArrayDescriptor("vymExcite", c => c.vymExcite, (c, v) => c.vymExcite = v),
+                new VymVoiceArrayDescriptor("vymManVisible", c => c.vymManVisible, (c, v) => c.vymManVisible = v),
+                new VymVoiceArrayDescriptor("vymSyasei", c => c.vymSyasei, (c, v) => c.vymSyasei = v),
+                new VymVoiceArrayDescriptor("vymFukitori", c => c.vymFukitori, (c, v) => c.vymFukitori = v),
+                new VymVoiceArrayDescriptor("vymStartNyo", c => c.vymStartNyo, (c, v) => c.vymStartNyo = v),
+                new VymVoiceArrayDescriptor("vymStartSio", c => c.vymStartSio, (c, v) => c.vymStartSio = v),
+                new VymVoiceArrayDescriptor("vymVibe", c => c.vymVibe, (c, v) => c.vymVibe = v),
+                new VymVoiceArrayDescriptor("vymVibeAuto", c => c.vymVibeAuto, (c, v) => c.vymVibeAuto = v),
+                new VymVoiceArrayDescriptor("vymKupa", c => c.vymKupa, (c, v) => c.vymKupa = v),
+                new VymVoiceArrayDescriptor("vymAnal", c => c.vymAnal, (c, v) => c.vymAnal = v),
+                new VymVoiceArrayDescriptor("vymBokki", c => c.vymBokki, (c, v) => c.vymBokki = v),
+                new VymVoiceArrayDescriptor("vymUnzip", c => c.vymUnzip, (c, v) => c.vymUnzip = v),
+                new VymVoiceArrayDescriptor("vymUnzipDerive", c => c.vymUnzipDerive, (c, v) => c.vymUnzipDerive = v),
+                new VymVoiceArrayDescriptor("vymUnzipRandom", c => c.vymUnzipRandom, (c, v) => c.vymUnzipRandom = v),
+                new VymVoiceArrayDescriptor("vymUnzipChange", c => c.vymUnzipChange, (c, v) => c.vymUnzipChange = v),
+                new VymVoiceArrayDescriptor("vymRemoveMotion", c => c.vymRemoveMotion, (c, v) => c.vymRemoveMotion = v),
+                new VymVoiceArrayDescriptor("vymAnalMode", c => c.vymAnalMode, (c, v) => c.vymAnalMode = v),
+                new VymVoiceArrayDescriptor("vymVoiceSet", c => c.vymVoiceSet, (c, v) => c.vymVoiceSet = v),
+                new VymVoiceArrayDescriptor("vymKissVoiceSet", c => c.vymKissVoiceSet, (c, v) => c.vymKissVoiceSet = v),
+            };
+
+            SimpleGroups = new List<VymSimpleArrayDescriptor>
+            {
+                new VymSimpleArrayDescriptor("vymSelectFrontMaid", c => c.vymSelectFrontMaid, (c, v) => c.vymSelectFrontMaid = v),
+                new VymSimpleArrayDescriptor("vymPrevMaid", c => c.vymPrevMaid, (c, v) => c.vymPrevMaid = v),
+                new VymSimpleArrayDescriptor("vymNextMaid", c => c.vymNextMaid, (c, v) => c.vymNextMaid = v),
+                new VymSimpleArrayDescriptor("vymLeftMaid", c => c.vymLeftMaid, (c, v) => c.vymLeftMaid = v),
+                new VymSimpleArrayDescriptor("vymRightMaid", c => c.vymRightMaid, (c, v) => c.vymRightMaid = v),
+                new VymSimpleArrayDescriptor("vymCamFront", c => c.vymCamFront, (c, v) => c.vymCamFront = v),
+                new VymSimpleArrayDescriptor("vymCamBack", c => c.vymCamBack, (c, v) => c.vymCamBack = v),
+                new VymSimpleArrayDescriptor("vymInsertMotion", c => c.vymInsertMotion, (c, v) => c.vymInsertMotion = v),
+                new VymSimpleArrayDescriptor("vymSumataMotion", c => c.vymSumataMotion, (c, v) => c.vymSumataMotion = v),
+            };
+
+            VoiceGroupMap = new Dictionary<string, VymVoiceArrayDescriptor>(StringComparer.OrdinalIgnoreCase);
+            for (int i = 0; i < VoiceGroups.Count; i++)
+            {
+                VoiceGroupMap[VoiceGroups[i].Key] = VoiceGroups[i];
+            }
+
+            SimpleGroupMap = new Dictionary<string, VymSimpleArrayDescriptor>(StringComparer.OrdinalIgnoreCase);
+            for (int i = 0; i < SimpleGroups.Count; i++)
+            {
+                SimpleGroupMap[SimpleGroups[i].Key] = SimpleGroups[i];
+            }
+        }
+
+        public static bool TryGetVoiceGroup(string key, out VymVoiceArrayDescriptor descriptor)
+        {
+            descriptor = null;
+            if (Core.CompatHelpers.IsNullOrWhiteSpace(key)) return false;
+            return VoiceGroupMap.TryGetValue(key.Trim(), out descriptor);
+        }
+
+        public static bool TryGetSimpleGroup(string key, out VymSimpleArrayDescriptor descriptor)
+        {
+            descriptor = null;
+            if (Core.CompatHelpers.IsNullOrWhiteSpace(key)) return false;
+            return SimpleGroupMap.TryGetValue(key.Trim(), out descriptor);
+        }
     }
 }
