@@ -3,7 +3,7 @@
 # Function: 读取插件版本号 / Print the plugin version
 """打印插件版本号。
 
-唯一来源是插件主类 `COM3D2.VoiceShortcutManagerRE.Plugin/Plugin.cs` 中的
+唯一来源是插件主类 `COM3D2.VoiceShortcutManagerRE.Plugin/COM3D2.VoiceShortcutManagerRE.Plugin.cs` 中的
 `public const string PluginVersion` 常量：
 - .csproj 自动从该常量推导 AssemblyVersion / FileVersion / MyPluginInfo.PLUGIN_VERSION。
 
@@ -23,7 +23,7 @@ import os
 import re
 import sys
 
-DEFAULT_SOURCE = os.path.join("COM3D2.VoiceShortcutManagerRE.Plugin", "Plugin.cs")
+DEFAULT_SOURCE = os.path.join("COM3D2.VoiceShortcutManagerRE.Plugin", "COM3D2.VoiceShortcutManagerRE.Plugin.cs")
 LEGACY_SOURCE = "COM3D2.VoiceShortcutManager.Plugin.cs"
 
 PLUGIN_VERSION_PATTERN = re.compile(
